@@ -15,6 +15,8 @@ from typing import Optional, Tuple, Dict, Any, Union
 import datetime
 import math
 import os
+import shutil
+import subprocess
 import sys
 import cv2
 import numpy as np
@@ -176,6 +178,7 @@ def generate_final_video(
         else:
             w, h = orig_w, orig_h
 
+        used_codec = "mp4v"
         codecs = ["mp4v"] if sys.platform == "win32" else ["avc1", "mp4v"]
         for codec in codecs:
             try:
@@ -183,6 +186,7 @@ def generate_final_video(
                 test_writer = cv2.VideoWriter(output_video_path, fourcc, out_fps, (w, h))
                 if test_writer.isOpened():
                     writer = test_writer
+                    used_codec = codec
                     break
             except Exception:
                 continue
@@ -270,4 +274,27 @@ def generate_final_video(
         if writer is not None:
             writer.release()
 
+    if used_codec != "avc1":
+        _convert_to_h264(output_video_path)
     return output_video_path
+
+
+def _convert_to_h264(path: str) -> None:
+    """
+    OpenCV on the Linux server cannot write H.264, and many browsers and phones cannot play what it writes
+    instead. ffmpeg converts it. If that is not possible the video stays as it is.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return
+    converted = f"{path}.h264.mp4"
+    try:
+        subprocess.run(
+            [ffmpeg, "-loglevel", "error", "-y", "-i", path, "-c:v", "libx264", "-preset", "veryfast",
+             "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", converted],
+            check=True, capture_output=True, timeout=600)
+        os.replace(converted, path)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"Could not convert the video to H.264: {exc}", file=sys.stderr)
+        if os.path.isfile(converted):
+            os.remove(converted)
