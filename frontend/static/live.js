@@ -137,12 +137,12 @@
         body: JSON.stringify({ video_path: upload.file_path, player_id: upload.player_id })
       });
       let task = { status: 'processing' };
-      while (task.status === 'processing') {
+      while (task.status === 'processing' && !task.early_result) {   // the speed is enough here
         await new Promise((resolve) => setTimeout(resolve, 1000));
         task = await api(`/api/video/analysis_status/${id}`);
       }
       if (task.status === 'failed') throw new Error(task.error);
-      showResult(await api(`/api/video/analysis_result/${id}`));
+      showResult(task.status === 'processing' ? task.early_result : await api(`/api/video/analysis_result/${id}`));
     } catch (error) {
       console.error('Live delivery error:', error);
       setStatus(PT.problem(error.message, 'We could not read this delivery. Please record it again.'), 'not-measured');

@@ -26,6 +26,7 @@
     analysisTaskId: null,
     pollInterval: null,
     analysisResult: null,
+    speedShown: false,           // the speed is on the screen while the video is still being made
     isAnalyzing: false,
   };
 
@@ -433,6 +434,12 @@
 
         updateProgress(pct, stage);
 
+        // The speed arrives before the video and reports are ready: show it straight away
+        if (data.early_result && data.status === 'processing' && !state.speedShown) {
+          displaySpeedResults(data.early_result, taskId);
+          state.speedShown = true;
+        }
+
         if (data.status === 'completed') {
           clearInterval(state.pollInterval);
           state.pollInterval = null;
@@ -561,7 +568,8 @@
         : (result.rejection_reason || 'No radar gun reading in this video');
     }
 
-    // 5. Configure Export Links
+    // 5. Configure Export Links (they exist only once the whole analysis has finished)
+    if (result.partial) return;
     if (result.final_video) {
       configureDownloadLink(el.dlFinalVideo, `/api/video/download/final/${taskId}`, result.final_video.split(/[\\/]/).pop());
     }
@@ -617,6 +625,7 @@
   }
 
   function resetSpeedDisplayToCalculating() {
+    state.speedShown = false;
     showGunNotFound(false);
     showGauge(null);
     const dateText = document.getElementById('speedDateText');
@@ -641,6 +650,11 @@
   }
 
   function resetSpeedDisplayToError(errorMsg) {
+    // A speed already on the screen stays; only the files that come after it are missing
+    if (state.speedShown) {
+      if (el.speedUncertaintyText) el.speedUncertaintyText.textContent = 'The speed is ready, but we could not prepare the downloads. Please try again.';
+      return;
+    }
     showGunNotFound(false);
     showCalculating(false);
     showGauge(null);

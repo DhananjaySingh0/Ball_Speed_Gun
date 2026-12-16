@@ -360,6 +360,7 @@ def run_v5_pipeline(
     url_builder: Optional[Callable[[str, str], Optional[str]]] = None,
     progress_callback: Optional[Callable[[float, str], None]] = None,
     video_postprocessor: Optional[Callable[[str], str]] = None,
+    speed_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     **_unused: Any,
 ) -> Dict[str, Any]:
     """Read the radar gun, put its number on the video, and write the JSON and Excel reports."""
@@ -378,6 +379,19 @@ def run_v5_pipeline(
     status = "NOT_MEASURED" if speed is None else "MEASURED"
     method = "unavailable" if speed is None else "radar_gun"
     reason = None if speed is not None else (radar.get("message") or "No radar gun reading in this video.")
+
+    # one time for this delivery: on the screen, on the video card and in the report
+    processed_at = datetime.now(timezone.utc)
+    if speed_callback is not None:   # the speed is known now; the video and reports below take longer
+        speed_callback({
+            "partial": True,
+            "status": status,
+            "release_speed_kmh": speed,
+            "release_time_sec": radar.get("time_s"),
+            "rejection_reason": reason,
+            "radar": {"status": radar.get("status")},
+            "report": {"processed_at": processed_at.isoformat()},
+        })
 
     base = os.path.splitext(os.path.basename(video_path))[0]
     stem = f"Gun_{'NA' if speed is None else f'{speed:.2f}'}_{base}"
@@ -409,6 +423,7 @@ def run_v5_pipeline(
                 fps=float(probe["fps"]),
                 release_frame_index=int(frame) if frame is not None else None,
                 show_delay_after_release_sec=0.0,
+                custom_timestamp_str=processed_at.astimezone().strftime("%Y-%m-%d  %H:%M:%S"),
             )
             if video_postprocessor is not None:
                 final_video = video_postprocessor(final_video)
@@ -482,7 +497,7 @@ def run_v5_pipeline(
         "job_id": job_id,
         "status": speed_block["status"],
         "app_status": status,
-        "processed_at": datetime.now(timezone.utc).isoformat(),
+        "processed_at": processed_at.isoformat(),
         "input_filename": os.path.basename(video_path),
         "output_filename": os.path.basename(final_video) if final_video else None,
         "speed": speed_block,

@@ -211,6 +211,12 @@ class VideoService:
                             self.tasks[task_id]["stage"] = stage
                             self._save_task_to_disk(task_id, self.tasks[task_id])
 
+                def on_speed(early: Dict[str, Any]):
+                    with self._lock:
+                        if task_id in self.tasks:
+                            self.tasks[task_id]["early_result"] = early
+                            self._save_task_to_disk(task_id, self.tasks[task_id])
+
                 output_dir = self._result_dir(video_path, player_id, task_id)
                 res = v5_adapter.run_v5_pipeline(
                     video_path=video_path,
@@ -222,6 +228,7 @@ class VideoService:
                     generate_excel=True,
                     url_builder=_url_builder,
                     progress_callback=on_progress,
+                    speed_callback=on_speed,
                 )
 
                 with self._lock:
@@ -276,6 +283,7 @@ class VideoService:
             "status": task["status"],
             "progress_pct": task["progress_pct"],
             "stage": task["stage"],
+            "early_result": task.get("early_result"),   # the speed, while the video is still being made
             "error": task.get("error")
         }
 
