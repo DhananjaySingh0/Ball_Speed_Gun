@@ -13,11 +13,12 @@ STRICT VISUAL CONSTRAINTS:
 
 from typing import Optional, Tuple, Dict, Any, Union
 import datetime
+import math
 import os
 import sys
 import cv2
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")   # the website's fonts
 
@@ -60,8 +61,8 @@ class FinalVideoRenderer:
         status: str = "MEASURED"
     ) -> np.ndarray:
         """
-        Overlays the same speed badge the website shows on its player, with the date and time on top:
-          date and time / BOWLING SPEED / <speed> KM/H / MEASURED
+        Overlays the same speed badge the website shows on its player, with the date and time at the bottom:
+          meter / <speed> KM/H / date and time
         The panel is sized from the text, so it always fits landscape, portrait and 4K videos.
         """
         h, w = frame.shape[:2]
@@ -83,59 +84,59 @@ class FinalVideoRenderer:
 
 
 def _draw_panel(frame_w: int, frame_h: int, speed_text: str, timestamp_str: str, is_measured: bool) -> np.ndarray:
-    """The badge as an RGBA picture. Sizes are the website's CSS pixels (style.css .live-badge-*)."""
-    k = max(1.0, 2.4 * max(frame_w, frame_h) / 1920.0)     # video pixels per CSS pixel
+    """The meter card as an RGBA picture. Sizes are the website's CSS pixels (style.css .live-badge-*)."""
+    k = max(1.0, 1.8 * max(frame_w, frame_h) / 1920.0)     # video pixels per CSS pixel
     u = k * 2                                               # drawn twice as large, then shrunk (smooth edges)
+    ink, muted, pink, bright, purple = "#1c1630", "#6a6678", "#c40075", "#ec008c", "#5a189a"
 
-    def font(name: str, size: float, weight: Optional[str] = None) -> ImageFont.FreeTypeFont:
-        f = ImageFont.truetype(os.path.join(FONT_DIR, name), max(1, int(round(size * u))))
-        if weight:
-            f.set_variation_by_name(weight)
+    def font(size: float, weight: str) -> ImageFont.FreeTypeFont:
+        f = ImageFont.truetype(os.path.join(FONT_DIR, "Inter.ttf"), max(1, int(round(size * u))))
+        f.set_variation_by_name(weight)
         return f
 
     has_speed = speed_text.endswith(" km/h")
-    big = font("BebasNeue-Regular.ttf", 28 if has_speed else 20)
-    bold = int(round(0.3 * u))                              # the page draws this font bold
+    message = font(14, "ExtraBold")
+    pw = int(round(max(140 * u, 0 if has_speed else message.getlength(speed_text) + 24 * u)))
+    ph = int(round((106 if has_speed else 48) * u))
 
-    # each line: (height, [(text, font, colour, letter spacing, stroke)])
-    lines = [(15, [(timestamp_str, font("Inter.ttf", 10, "SemiBold"), "#cbd5e1", 0, 0)]),
-             (14, [("BOWLING SPEED", font("Inter.ttf", 10, "Bold"), "#94a3b8", 1, 0)])]
-    if has_speed:
-        lines.append((31, [(speed_text[:-5], big, "#ffffff", 0, bold),
-                           (" KM/H", font("BebasNeue-Regular.ttf", 13), "#38bdf8", 0, bold // 2)]))
-    else:
-        lines.append((31, [(speed_text, big, "#ffffff", 0, bold)]))
-    if is_measured:
-        lines.append((16, [("MEASURED", font("Inter.ttf", 10, "Bold"), "#22c55e", 0.5, 0)]))
-
-    def width(text, f, spacing, stroke):
-        return f.getlength(text) + spacing * u * max(0, len(text) - 1) + 2 * stroke
-
-    text_w = max(sum(width(t, f, sp, st) for t, f, _c, sp, st in parts) for _h, parts in lines)
-    pw = int(round(text_w + (5 + 16 + 16) * u))
-    ph = int(round((sum(line_h for line_h, _p in lines) + 8 + 8) * u))
-
-    box = Image.new("RGBA", (pw, ph), (15, 23, 42, 224))
+    box = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
     draw = ImageDraw.Draw(box)
-    draw.rectangle((0, 0, int(round(5 * u)) - 1, ph), fill="#22c55e")
-    shape = Image.new("L", (pw, ph), 0)
-    ImageDraw.Draw(shape).rounded_rectangle((0, 0, pw - 1, ph - 1), radius=int(round(8 * u)), fill=255)
-    draw.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=int(round(8 * u)),
-                           outline=(70, 77, 92, 255), width=max(1, int(round(u))))
-    draw.rectangle((0, int(8 * u), int(round(5 * u)) - 1, ph - int(8 * u)), fill="#22c55e")
+    draw.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=int(round(12 * u)),
+                           fill="#fff0f8", outline="#f6c9e1", width=max(1, int(round(u))))
+    cx = pw / 2
 
-    y = 8 * u
-    for line_h, parts in lines:
-        x = (5 + 16) * u
-        baseline = y + line_h * u * (0.82 if line_h > 20 else 0.75)
-        for text, f, colour, spacing, stroke in parts:
-            for piece in (text if spacing else [text]):
-                draw.text((x, baseline), piece, font=f, fill=colour, anchor="ls",
-                          stroke_width=stroke, stroke_fill=colour)
-                x += f.getlength(piece) + spacing * u
-        y += line_h * u
+    def centred(text: str, y: float, f: ImageFont.FreeTypeFont, colour: str) -> None:
+        draw.text((cx, y * u), text, font=f, fill=colour, anchor="mm")
 
-    box.putalpha(ImageChops.multiply(box.getchannel("A"), shape))
+    def dot(x: float, y: float, r: float, colour: str) -> None:
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=colour)
+
+    if not has_speed:
+        centred(speed_text, 17, message, ink)
+        centred(timestamp_str, 36, font(9, "Medium"), "#000000")
+    else:
+        speed = float(speed_text[:-5])
+        top = max(160, math.ceil(speed / 20) * 20)
+        share = min(1.0, max(0.0, speed / top))
+
+        cy, r, thick = 42 * u, 32 * u, 5 * u               # the meter: a half circle
+        outer = r + thick / 2
+        for end, colour in ((360, "#f6c9e1"), (180 + 180 * share, bright)):
+            draw.arc((cx - outer, cy - outer, cx + outer, cy + outer), 180, end, fill=colour, width=int(round(thick)))
+            for angle in (180, end):                        # rounded ends
+                dot(cx + r * math.cos(math.radians(angle)), cy + r * math.sin(math.radians(angle)), thick / 2, colour)
+        angle = math.radians(180 + 180 * share)
+        draw.line((cx, cy, cx + 25 * u * math.cos(angle), cy + 25 * u * math.sin(angle)),
+                  fill=purple, width=max(1, int(round(1.5 * u))))
+        dot(cx, cy, 3 * u, purple)
+        small = font(6, "Medium")
+        draw.text((cx - r, 48 * u), "0", font=small, fill=muted, anchor="mm")
+        draw.text((cx + r, 48 * u), str(top), font=small, fill=muted, anchor="mm")
+
+        centred(speed_text[:-5], 63, font(24, "Black"), ink)
+        centred("KM/H", 81, font(9, "ExtraBold"), pink)
+        centred(timestamp_str, 96, font(9, "Medium"), "#000000")
+
     return np.array(box.resize((max(1, pw // 2), max(1, ph // 2)), Image.LANCZOS))
 
 

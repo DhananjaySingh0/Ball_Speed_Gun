@@ -89,8 +89,8 @@ class TestAPI(unittest.TestCase):
         """Tests that root HTML and static CSS/JS assets are served successfully."""
         res_root = self.client.get("/")
         self.assertEqual(res_root.status_code, 200)
-        self.assertIn("PRO CORPORATE LEAGUE", res_root.text)
-        self.assertIn("CRICKET BOWLING", res_root.text)
+        self.assertIn("WPL Speed Queen", res_root.text)
+        self.assertIn("Bowling Speed Analysis", res_root.text)
 
         res_css = self.client.get("/static/style.css")
         self.assertEqual(res_css.status_code, 200)

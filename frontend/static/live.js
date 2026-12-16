@@ -20,6 +20,8 @@
   function switchMode(live) {
     $('modeCardLive').classList.toggle('active', live);
     $('modeCardVideo').classList.toggle('active', !live);
+    $('modeCardLive').setAttribute('aria-pressed', String(live));
+    $('modeCardVideo').setAttribute('aria-pressed', String(!live));
     $('liveModeView').classList.toggle('active', live);
     $('videoModeView').classList.toggle('active', !live);
     if (live) listCameras(); else stopCamera();
@@ -119,7 +121,11 @@
 
   async function analyze(chunks, extension) {
     if (!chunks.length) return;
+    $('recordDeliveryBtn').disabled = true;
     setStatus('Reading the radar gun...', 'calculating');
+    const card = $('liveSpeedNumber').closest('.speed-hero-card');
+    card.classList.add('is-calculating');
+    $('liveSpeedNumber').textContent = 'Calculating';
     try {
       const form = new FormData();
       form.append('file', new File(chunks, `live_delivery_${Date.now()}.${extension}`));
@@ -140,6 +146,10 @@
     } catch (error) {
       console.error('Live delivery error:', error);
       setStatus(PT.problem(error.message, 'We could not read this delivery. Please record it again.'), 'not-measured');
+      $('liveSpeedNumber').textContent = '--.-';
+    } finally {
+      card.classList.remove('is-calculating');
+      $('recordDeliveryBtn').disabled = false;
     }
   }
 

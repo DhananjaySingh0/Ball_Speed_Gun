@@ -3,94 +3,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cricket Bowling Speed Checker</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23ef4444'/><path d='M30 15 Q50 50 30 85 M70 15 Q50 50 70 85' stroke='white' stroke-width='4' fill='none'/></svg>">
+  <title>WPL Speed Queen | Bowling Speed Analysis</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261216-wpl9">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23ec008c'/><path d='M30 15 Q50 50 30 85 M70 15 Q50 50 70 85' stroke='white' stroke-width='5' fill='none'/></svg>">
 </head>
 <body>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 4c3 4 3 12 0 16M16 4c-3 4-3 12 0 16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h8M12 13v8"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 13 8-13 8Z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  </svg>
 
   <!-- Clean Top Navigation Header -->
   <header class="top-header">
     <div class="brand-wrapper">
-      <div class="brand-icon-box">🏏</div>
-      <div class="brand-titles">
-        <span class="brand-league">PRO CORPORATE LEAGUE • CRICKET SPEED QUEEN</span>
-        <span class="brand-sub">CRICKET BOWLING SPEED CHECK</span>
-      </div>
+      <img class="brand-logo" src="/static/wpl-logo.png" alt="WPL Speed Queen" width="80" height="80">
+      <span class="brand-sub">Bowling Speed Analysis</span>
     </div>
 
+
     <div class="header-status-group">
-      <div id="systemStatusPill" class="status-pill online">
+      <div id="systemStatusPill" class="status-pill" role="status">
         <span class="status-dot"></span>
-        <span id="systemStatusText">Ready</span>
+        <span id="systemStatusText">Checking...</span>
       </div>
-      <div class="status-pill" title="App version">v2</div>
+      <div id="appVersionPill" class="status-pill" title="App version" style="display: none;"></div>
     </div>
   </header>
 
   <!-- Main Application Container -->
   <main class="main-container">
 
-    <!-- Mode Selector Cards -->
-    <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
-      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #10192b;">
-        Your name or player number
-        <input type="text" id="playerIdInput" maxlength="64" placeholder="Optional - leave empty to continue as a guest" autocomplete="off"
-               style="width: 210px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 500;">
-      </label>
-      <a href="/static/app-videos.html" style="display: inline-block; padding: 10px 16px; border-radius: 8px; background: #e9ad2f; color: #10192b; font-weight: 700; text-decoration: none;">📱 App Videos</a>
+    <div class="page-head">
+      <div>
+        <h1>Measure your speed</h1>
+        <p>Upload a delivery or record one live to see the bowling speed.</p>
+      </div>
+      <div class="player-row">
+        <label for="playerIdInput">Player name / ID
+          <input type="text" id="playerIdInput" maxlength="64" placeholder="Optional - guest if empty" autocomplete="off">
+        </label>
+        <a class="btn btn-secondary" href="/static/app-videos.html"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>App Videos</a>
+      </div>
     </div>
 
-    <section class="mode-selector-wrapper" style="margin-bottom: 24px;">
-      <div id="modeCardVideo" class="mode-card active">
-        <span class="mode-badge">Upload a Video</span>
-        <div class="mode-icon">🎬</div>
-        <div class="mode-content">
-          <h3>UPLOAD A VIDEO</h3>
-          <p>Upload a recorded bowling video to find out how fast you bowled.</p>
-        </div>
-      </div>
-
-      <div id="modeCardLive" class="mode-card">
-        <span class="mode-badge">Live</span>
-        <div class="mode-icon">📹</div>
-        <div class="mode-content">
-          <h3>LIVE CAMERA</h3>
-          <p>Use your camera to record a delivery and see the speed straight away.</p>
-        </div>
-      </div>
+    <section class="mode-selector-wrapper">
+      <button type="button" id="modeCardVideo" class="mode-card active" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Upload Video</button>
+      <button type="button" id="modeCardLive" class="mode-card" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>Live Camera</button>
     </section>
 
     <!-- =====================================================================
          MODE 1: VIDEO UPLOAD & ANALYSIS VIEW
          ===================================================================== -->
     <div id="videoModeView" class="mode-view active">
-      <!-- Simple Upload & Quick Test Section -->
       <section class="upload-section">
+        <h2 class="again-title">Analyse Another Video</h2>
         <div id="uploadPanel" class="upload-card-dashed">
-          <div class="upload-icon-circle">⬆</div>
-          <h4>DRAG AND DROP YOUR BOWLING VIDEO HERE, OR CHOOSE A FILE</h4>
-          <p>Upload a bowling video and we will show you the speed automatically.</p>
-          <span class="upload-specs">Works with MP4, MOV, AVI and WEBM videos • Up to 500 MB</span>
-          <input type="file" id="videoFileInput" accept=".mp4,.mov,.avi,.webm" style="display: none;">
-          <div style="margin-top: 14px;">
-            <button id="browseVideoBtn" class="btn btn-primary" style="width: auto; padding: 12px 32px; font-size: 15px;">
-              📁 Choose a Bowling Video
-            </button>
+          <div class="upload-icon-circle"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></div>
+          <div class="upload-text">
+            <h4>Drag and drop your bowling video</h4>
+            <p>or choose a file from your device</p>
+            <span class="upload-specs">MP4, MOV, AVI, WEBM &middot; up to 500 MB</span>
           </div>
+          <input type="file" id="videoFileInput" accept=".mp4,.mov,.avi,.webm" style="display: none;">
+          <button type="button" id="browseVideoBtn" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Browse Video</button>
         </div>
 
-        <!-- Quick Test Deliveries -->
         <div class="sample-videos-bar">
-          <span class="sample-videos-title">⚡ Try a Sample Video:</span>
-          <div id="sampleChipsList" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <span style="font-size: 12px; color: #64748b;">Loading sample videos...</span>
+          <span class="sample-videos-title">Sample videos</span>
+          <div id="sampleChipsList">
+            <span class="hint">Loading sample videos...</span>
           </div>
         </div>
       </section>
 
       <!-- Sleek Progress Bar (Visible while calculating) -->
-      <section id="analysisProgressCard" class="progress-card" style="display: none;">
+      <section id="analysisProgressCard" class="progress-card" style="display: none;" aria-live="polite">
         <div class="progress-header">
           <div style="display: flex; align-items: center; gap: 10px;">
             <span class="spinner-icon"></span>
@@ -123,11 +121,18 @@
             
             <!-- Broadcast-style live speed badge overlaid directly on the video -->
             <div id="liveVideoBadge" class="live-video-speed-badge" style="display: none;">
-              <div class="live-badge-title">BOWLING SPEED</div>
-              <div class="live-badge-speed">
-                <span id="liveBadgeSpeedVal">--.-</span> <span class="live-badge-unit">KM/H</span>
-              </div>
-              <div id="liveBadgeStatus" class="live-badge-status">Estimated</div>
+              <svg class="speed-gauge" viewBox="0 0 200 116" aria-hidden="true">
+                <path class="gauge-track" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100"/>
+                <path id="liveGaugeFill" class="gauge-fill" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100" stroke-dasharray="0 100"/>
+                <line id="liveGaugeNeedle" class="gauge-needle" x1="100" y1="100" x2="100" y2="34"/>
+                <circle class="gauge-hub" cx="100" cy="100" r="6"/>
+                <text x="16" y="114">0</text>
+                <text id="liveGaugeMax" x="184" y="114"></text>
+              </svg>
+              <div class="live-badge-speed"><span id="liveBadgeSpeedVal">--.-</span></div>
+              <div class="live-badge-unit">KM/H</div>
+              <div id="liveBadgeStatus" class="live-badge-status"></div>
+              <div id="liveBadgeDate" class="live-badge-date"></div>
             </div>
           </div>
 
@@ -157,7 +162,15 @@
 
           <!-- Speed Hero Card -->
           <div class="speed-hero-card">
-            <span id="speedTitle" class="speed-title">⚡ Bowling Speed</span>
+            <span id="speedTitle" class="speed-title">Bowling Speed</span>
+            <svg id="speedGauge" class="speed-gauge" viewBox="0 0 200 116" style="display: none;" aria-hidden="true">
+              <path class="gauge-track" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100"/>
+              <path id="speedGaugeFill" class="gauge-fill" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100" stroke-dasharray="0 100"/>
+              <line id="speedGaugeNeedle" class="gauge-needle" x1="100" y1="100" x2="100" y2="34"/>
+              <circle class="gauge-hub" cx="100" cy="100" r="6"/>
+              <text x="16" y="114">0</text>
+              <text id="speedGaugeMax" x="184" y="114"></text>
+            </svg>
             <div class="speed-readout">
               <span id="speedDisplayNumber">--.-</span>
               <span class="speed-unit">KM/H</span>
@@ -172,45 +185,18 @@
               </div>
             </div>
 
+            <div id="speedDateText"></div>
+
             <div id="speedUncertaintyText" class="speed-uncertainty-text">
 
             </div>
 
           </div>
 
-          <div id="radarCard" class="panel-card" style="padding: 18px; display: none;">
-            <span class="submetric-label">📡 Radar Gun Picture</span>
-            <img id="radarFrameImage" alt="Frame the radar gun was read from" style="display: block; max-width: 100%; max-height: 320px; margin: 8px auto 0; border-radius: 8px;">
-          </div>
-
-          <!-- Clean Export Options -->
-          <div id="downloadsPanel" class="panel-card" style="padding: 18px;">
-            <div class="panel-header" style="margin-bottom: 12px;">
-              <h3 class="panel-title" style="font-size: 15px;">📥 Download Your Results</h3>
-            </div>
-            <div style="display: flex; gap: 10px; flex-direction: column;">
-              <a id="dlFinalVideo" class="download-tile disabled" href="#" download style="padding: 12px; display: flex; align-items: center; gap: 12px;">
-                <span class="download-icon" style="font-size: 22px;">🎬</span>
-                <div>
-                  <strong style="display: block; font-size: 14px;">Download Video with Speed</strong>
-                  <small style="color: #64748b;">Your video with the speed shown on it</small>
-                </div>
-              </a>
-              <a id="dlExcelReport" class="download-tile disabled" href="#" download style="padding: 12px; display: flex; align-items: center; gap: 12px;">
-                <span class="download-icon" style="font-size: 22px;">📊</span>
-                <div>
-                  <strong style="display: block; font-size: 14px;">Download Spreadsheet</strong>
-                  <small style="color: #64748b;">A full summary of your delivery (Excel)</small>
-                </div>
-              </a>
-              <a id="dlJsonReport" class="download-tile disabled" href="#" download style="padding: 12px; display: flex; align-items: center; gap: 12px;">
-                <span class="download-icon" style="font-size: 22px;">📄</span>
-                <div>
-                  <strong style="display: block; font-size: 14px;">Download Detailed Report</strong>
-                  <small style="color: #64748b;">All the details behind your result</small>
-                </div>
-              </a>
-            </div>
+          <div id="downloadsPanel" class="panel-card">
+            <a id="dlFinalVideo" class="download-tile primary disabled" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download Video</a>
+            <a id="dlExcelReport" class="download-tile disabled" download><svg class="icon" aria-hidden="true"><use href="#i-sheet"/></svg>Download Spreadsheet</a>
+            <a id="dlJsonReport" class="download-tile disabled" download><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Download Detailed Report</a>
           </div>
 
         </aside>
@@ -237,17 +223,17 @@
               <select id="cameraDeviceSelect" class="header-btn" style="min-width: 170px; padding: 6px 12px; font-size: 13px;">
                 <option value="default">Default Camera</option>
               </select>
-              <button id="startCameraBtn" class="btn btn-primary" style="width: auto; padding: 8px 18px; font-size: 13px;">
-                ▶ Start Camera
+              <button id="startCameraBtn" class="btn btn-primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Start Camera
               </button>
-              <button id="stopCameraBtn" class="btn btn-danger" style="width: auto; padding: 8px 18px; font-size: 13px; display: none;">
-                ⏹ Stop Camera
+              <button id="stopCameraBtn" class="btn btn-danger" style="display: none;">
+                <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Stop Camera
               </button>
-              <button id="recordDeliveryBtn" class="btn btn-primary" style="width: auto; padding: 8px 18px; font-size: 13px; background: #dc2626; display: none;">
-                🔴 Record Delivery
+              <button id="recordDeliveryBtn" class="btn btn-danger" style="display: none;">
+                <svg class="icon" aria-hidden="true"><use href="#i-record"/></svg>Record Delivery
               </button>
-              <button id="stopRecordBtn" class="btn btn-success" style="width: auto; padding: 8px 18px; font-size: 13px; display: none;">
-                ⏹ Finish &amp; Detect Speed
+              <button id="stopRecordBtn" class="btn btn-success" style="display: none;">
+                <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Finish &amp; Detect Speed
               </button>
             </div>
           </div>
@@ -256,7 +242,7 @@
           <div class="canvas-container" style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
             <video id="liveVideo" autoplay playsinline muted style="display: none; width: 100%; height: 100%; object-fit: contain;"></video>
             <div id="cameraPlaceholder" style="color: #94a3b8; text-align: center; padding: 40px;">
-              <div style="font-size: 48px; margin-bottom: 12px;">📹</div>
+              <svg class="icon big" aria-hidden="true"><use href="#i-video"/></svg>
               <h3 style="color: #e2e8f0; margin-bottom: 6px;">Camera is off</h3>
               <p style="font-size: 13px; max-width: 380px; margin: 0 auto; color: #64748b;">
                 Choose your camera above and click "Start Camera" to see live video and record bowling deliveries.
@@ -286,7 +272,7 @@
 
           <!-- Live Speed Card -->
           <div class="speed-hero-card">
-            <span class="speed-title">⚡ Live Delivery Speed</span>
+            <span class="speed-title">Live Delivery Speed</span>
             <div class="speed-readout">
               <span id="liveSpeedNumber">--.-</span>
               <span class="speed-unit">KM/H</span>
@@ -296,7 +282,7 @@
             </div>
 
             <div style="margin-top: 10px;">
-              <div id="liveSpeedStatusBadge" class="measurement-pill not-measured">
+              <div id="liveSpeedStatusBadge" class="measurement-pill calculating">
                 Waiting for a delivery
               </div>
             </div>
@@ -306,7 +292,7 @@
           <!-- Session Deliveries Log -->
           <div class="panel-card" style="padding: 18px;">
             <div class="panel-header" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-              <h3 class="panel-title" style="font-size: 15px;">📋 Deliveries This Time</h3>
+              <h3 class="panel-title" style="font-size: 15px;"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Deliveries This Time</h3>
               <span id="deliveryCountBadge" class="status-pill" style="font-size: 11px;">0 Bowled</span>
             </div>
             <div id="liveDeliveriesList" style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;">
@@ -324,7 +310,7 @@
   </main>
 
   <script src="/static/plain-language.js?v=20261216-radar"></script>
-  <script src="/static/app.js?v=20261216-3"></script>
-  <script src="/static/live.js?v=20261216-2"></script>
+  <script src="/static/app.js?v=20261216-wpl8"></script>
+  <script src="/static/live.js?v=20261216-wpl8"></script>
 </body>
 </html>
