@@ -28,6 +28,11 @@
   .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
   .stat b { display:block; font-size:26px; } .stat span { color:var(--muted); font-size:12px; }
   .tools { display:flex; gap:8px; margin-bottom:18px; } .tools input { flex:1; min-width:0; }
+  .datebar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-6px 0 18px; }
+  .datebar .chip { background:var(--card); border:1px solid var(--pink); color:var(--pink); border-radius:20px; padding:5px 14px; font-size:13px; font-weight:700; }
+  .datebar .chip[aria-pressed="true"] { background:var(--pink); color:#fff; }
+  .datebar input[type=date] { padding:5px 10px; border-radius:20px; border-color:var(--pink); color:var(--pink); font-size:13px; font-weight:700; }
+  .datebar .shown { flex-basis:100%; font-size:13px; color:var(--muted); }
   .note { margin-bottom:12px; color:var(--muted); } .note.error { color:var(--red); text-align:center; }
   .player { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:14px; overflow:hidden; }
   .head { width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0; color:var(--text); padding:14px 16px; font-weight:400; }
@@ -142,6 +147,7 @@
     .top-player .rank-badge { top:14px; right:14px; min-width:0; padding:4px 10px; font-size:14px; }
     .top-player .player-meta .top-speed { font-size:26px; }
     .tools { flex-direction:column; }
+    .datebar input[type=date] { flex:1; min-width:140px; }
     .tools button { width:100%; }
     .zones { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
     .zone-tile { padding:9px 5px; border-radius:14px; }
@@ -182,6 +188,13 @@
       <input type="search" id="search" placeholder="Search by player name, number, city or zone">
       <button type="button" id="refresh">Refresh</button>
     </div>
+    <div class="datebar" id="datebar">
+      <button type="button" class="chip" data-day="" aria-pressed="true">All dates</button>
+      <button type="button" class="chip" data-day="today" aria-pressed="false">Today</button>
+      <button type="button" class="chip" data-day="yesterday" aria-pressed="false">Yesterday</button>
+      <input type="date" id="dayPick" aria-label="Pick a date">
+      <div class="shown" id="dayShown"></div>
+    </div>
     <div class="zones" id="zones"></div>
     <div class="cities" id="cities"></div>
     <div id="list"></div>
@@ -200,6 +213,13 @@
   const openState = {};
   let zoneChoice = '';          // '' = all zones
   let cityChoice = '';          // 'zone|city' of the chosen city tab
+  let dayChoice = '';           // '' = every date, else 'YYYY-MM-DD' in this browser's own time zone
+
+  // The day a video came in, in the viewer's own time zone (the server sends UTC)
+  const pad = n => String(n).padStart(2, '0');
+  const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const videoDay = v => { const d = v.uploaded_at ? new Date(v.uploaded_at) : null; return d && !isNaN(d) ? dayKey(d) : ''; };
+  const dayOffset = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d); };
   try { password = sessionStorage.getItem('appAdminPassword') || ''; } catch (e) {}
 
   // Text is always set with textContent: names come from the player database
@@ -390,9 +410,30 @@
     return box;
   }
 
+  // Highlights the chosen date and says how many videos came in on it
+  function renderDayBar(players, legacy) {
+    const today = dayOffset(0), yesterday = dayOffset(-1);
+    document.querySelectorAll('#datebar .chip').forEach(chip => {
+      const day = { '': '', today, yesterday }[chip.dataset.day];
+      chip.setAttribute('aria-pressed', String(day === dayChoice));
+    });
+    $('dayPick').value = dayChoice;
+    const total = players.reduce((n, p) => n + p.videos.length, 0) + legacy.length;
+    const label = dayChoice === today ? 'Today' : dayChoice === yesterday ? 'Yesterday'
+      : new Date(dayChoice + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    $('dayShown').textContent = dayChoice
+      ? label + ': ' + total + (total === 1 ? ' video' : ' videos') + ' from ' + players.length + (players.length === 1 ? ' player' : ' players')
+      : '';
+  }
+
   function render() {
     const query = $('search').value.trim().toLowerCase();
-    const players = data.players.filter(p => !query || [p.player_id, p.name, p.city, p.zone].join(' ').toLowerCase().includes(query));
+    const onDay = v => !dayChoice || videoDay(v) === dayChoice;
+    const players = data.players
+      .filter(p => !query || [p.player_id, p.name, p.city, p.zone].join(' ').toLowerCase().includes(query))
+      .map(p => dayChoice ? { ...p, videos: p.videos.filter(onDay) } : p)
+      .filter(p => !dayChoice || p.videos.length);          // on a chosen date, only players who sent videos that day
+    const legacy = data.legacy.filter(onDay);
     const list = $('list');
     list.replaceChildren();
     const zones = new Map();
@@ -464,10 +505,11 @@
     } else if (cityList.length) {
       list.append(el('div', 'note', 'Choose a city above to see its players and videos.'));
     }
-    if (!query && data.legacy.length) {
-      list.append(group('legacy', '?', 'Older app uploads', 'These were sent without a player number', data.legacy, !data.players.length));
+    if (!query && legacy.length) {
+      list.append(group('legacy', '?', 'Older app uploads', 'These were sent without a player number', legacy, !players.length));
     }
-    if (!list.children.length) list.append(el('div', 'note', query ? 'No players found.' : 'No videos yet.'));
+    if (!list.children.length) list.append(el('div', 'note', dayChoice ? 'No videos came in on this date.' : query ? 'No players found.' : 'No videos yet.'));
+    renderDayBar(players, legacy);
 
     const count = data.players.reduce((n, p) => n + p.videos.length, 0);
     let rankingPlayers = players;
@@ -508,6 +550,12 @@
 
   $('login').addEventListener('submit', e => { e.preventDefault(); password = $('password').value.trim(); load(); });
   $('refresh').addEventListener('click', load);
+  document.querySelectorAll('#datebar .chip').forEach(chip => chip.addEventListener('click', () => {
+    dayChoice = { '': '', today: dayOffset(0), yesterday: dayOffset(-1) }[chip.dataset.day];
+    cityChoice = '';
+    data && render();
+  }));
+  $('dayPick').addEventListener('change', e => { dayChoice = e.target.value; cityChoice = ''; data && render(); });
   $('search').addEventListener('input', () => data && render());
   if (password) load();
 })();
