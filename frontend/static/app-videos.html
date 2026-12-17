@@ -504,8 +504,8 @@
       banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing', 'Failed', 'Speed not read']));   // only the total
       const players = el('div', 'playerlist');
       players.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
-      cityPlayers.forEach(p => players.append(group('p' + p.player_id,
-        (p.name || 'P').trim().charAt(0).toUpperCase(),
+      cityPlayers.forEach((p, index) => players.append(group('p' + p.player_id,
+        String(index + 1),      // serial number in the city, not the first letter
         p.name || 'Player',
         'Player ID: ' + p.player_id,
         byBall(p.videos), false)));    // its videos load only when the admin opens the player
