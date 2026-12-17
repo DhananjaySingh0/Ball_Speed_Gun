@@ -121,7 +121,8 @@
   .top-player video, .top-player .novideo { width:100%; height:auto; margin-top:0; aspect-ratio:4/5; border-radius:16px; object-fit:cover; background:#111; box-shadow:0 4px 12px rgba(0,0,0,.18); }
   @media (max-width:900px) {
     .stats { grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
-    .top-player { min-height:0; padding:14px 10px 12px; border-radius:25px; }
+    .top-player { min-height:0; padding:8px 8px 14px; border-radius:20px; }
+    .top-player video, .top-player .novideo { border-radius:13px; }
     .top-player.rank-1 { min-height:0; }
     .top-player .crown { width:120px; height:76px; }
     .top-player .initials { width:76px; height:76px; font-size:25px; }
@@ -137,6 +138,9 @@
     .stats { grid-template-columns:1fr; gap:12px; }
     .top-player, .top-player.rank-1 { min-height:0; width:100%; max-width:390px; margin:0 auto; }
     .top-player.rank-1 { order:-1; }
+    .top-player video, .top-player .novideo { aspect-ratio:1/1; }
+    .top-player .rank-badge { top:14px; right:14px; min-width:0; padding:4px 10px; font-size:14px; }
+    .top-player .player-meta .top-speed { font-size:26px; }
     .tools { flex-direction:column; }
     .tools button { width:100%; }
     .zones { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
