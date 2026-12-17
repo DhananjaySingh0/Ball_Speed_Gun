@@ -24,7 +24,7 @@
   main.wrap { padding-top:20px; padding-bottom:60px; }
   .login { max-width:360px; margin:50px auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; display:flex; flex-direction:column; gap:12px; }
   .login input { background:var(--card2); }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; margin-bottom:22px; align-items:end; }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
   .stat b { display:block; font-size:26px; } .stat span { color:var(--muted); font-size:12px; }
   .tools { display:flex; gap:8px; margin-bottom:18px; } .tools input { flex:1; min-width:0; }
@@ -74,7 +74,7 @@
   .playerlist .player { background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; margin:0; }
   .playerlist .player .head { padding:12px 2px; }
   .playerlist .avatar { width:34px; height:34px; font-size:14px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px,1fr)); gap:14px; padding:4px 14px 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(420px,100%),1fr)); gap:14px; padding:4px 14px 16px; }
   .video { background:var(--card2); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
   video, .novideo { width:100%; aspect-ratio:4/5; background:#000; display:block; }
   .novideo { display:grid; place-items:center; color:var(--muted); }
@@ -93,6 +93,68 @@
   .warn { color:var(--red); font-size:12px; margin-top:6px; }
   .more { display:block; margin:0 auto 16px; background:var(--card2); color:var(--accent); border-color:var(--line); }
   .stat, .player, .login, header { box-shadow:0 1px 3px rgba(20,33,58,.07); }
+  .top-player { position:relative; min-height:0; background:linear-gradient(180deg,#dce7f5,#fff); border:3px solid #9aabc2; border-radius:24px; padding:10px 10px 16px; display:flex; flex-direction:column; align-items:center; text-align:center; overflow:hidden; box-shadow:0 8px 20px rgba(20,33,58,.12); }
+  .top-player.rank-1 { order:2; }
+  .top-player.rank-2 { order:1; }
+  .top-player.rank-3 { order:3; }
+  .top-player.rank-1 { min-height:0; background:linear-gradient(180deg,#f5c43b,#fff5d8); border-color:#e3a914; }
+  .top-player.rank-3 { background:linear-gradient(180deg,#bd6f2e,#fff0df); border-color:#b96929; }
+  .top-player .rank { position:absolute; top:18px; right:16px; border:2px solid rgba(255,255,255,.85); border-radius:24px; padding:7px 15px; color:#17294b; background:rgba(255,255,255,.75); font-size:16px; font-weight:800; }
+  .top-player .score { align-self:flex-start; border:2px solid #fff; border-radius:22px; padding:7px 13px; color:#17294b; background:rgba(255,255,255,.78); font-size:13px; font-weight:800; }
+  .top-player .crown { width:155px; height:96px; object-fit:contain; margin:0 0 2px; filter:drop-shadow(0 4px 2px rgba(0,0,0,.2)); }
+  .top-player .rank-badge { position:absolute; top:16px; right:16px; z-index:2; min-width:58px; padding:7px 12px; border:2px solid rgba(255,255,255,.9); border-radius:22px; background:rgba(255,255,255,.82); color:#15284c; font-size:16px; font-weight:900; box-shadow:0 3px 8px rgba(0,0,0,.14); }
+  .top-player.rank-1 .rank-badge { background:#fff1bd; color:#8b5a00; }
+  .top-player.rank-3 .rank-badge { background:#ffe0c2; color:#8b4c1c; }
+  .top-player .initials { width:96px; height:96px; display:grid; place-items:center; border:6px solid rgba(255,255,255,.9); outline:4px solid #b9c7d8; border-radius:50%; background:#fff; color:#102454; font-size:30px; font-weight:900; font-style:italic; box-shadow:0 5px 10px rgba(0,0,0,.15); }
+  .top-player.rank-1 .initials { outline-color:#e5aa15; }
+  .top-player.rank-3 .initials { outline-color:#bd6d2c; }
+  .top-player b { display:block; margin-top:14px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:20px; }
+  .top-player .role { margin-top:7px; border-radius:18px; padding:5px 17px; color:#fff; background:#263b61; font-size:11px; font-weight:800; letter-spacing:.04em; }
+  .top-player.rank-1 .role { background:#a66e00; }
+  .top-player.rank-3 .role { background:#8d4d1d; }
+  .top-player small { display:block; color:#34476a; font-size:14px; margin-top:7px; }
+  .top-player .player-meta { display:flex; align-items:baseline; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:7px; }
+  .top-player .player-meta small { margin-top:0; }
+  .top-player .player-meta { flex-direction:column; align-items:center; gap:2px; }
+  .top-player .player-meta .top-speed { margin-top:0; font-size:30px; line-height:1.1; color:var(--pink); }
+  .top-player .top-speed { margin-top:8px; color:#17294b; font-size:25px; font-weight:900; }
+  .top-player video, .top-player .novideo { width:100%; height:auto; margin-top:0; aspect-ratio:4/5; border-radius:16px; object-fit:cover; background:#111; box-shadow:0 4px 12px rgba(0,0,0,.18); }
+  @media (max-width:900px) {
+    .stats { grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+    .top-player { min-height:0; padding:14px 10px 12px; border-radius:25px; }
+    .top-player.rank-1 { min-height:0; }
+    .top-player .crown { width:120px; height:76px; }
+    .top-player .initials { width:76px; height:76px; font-size:25px; }
+    .top-player b { font-size:15px; }
+    .top-player .role { padding:4px 9px; font-size:10px; }
+  }
+  @media (max-width:700px) {
+    .wrap { padding-left:10px; padding-right:10px; }
+    header .wrap { padding-top:10px; padding-bottom:10px; }
+    header h1 { font-size:17px; }
+    header img { width:54px; height:54px; }
+    main.wrap { padding-top:12px; }
+    .stats { grid-template-columns:1fr; gap:12px; }
+    .top-player, .top-player.rank-1 { min-height:0; width:100%; max-width:390px; margin:0 auto; }
+    .top-player.rank-1 { order:-1; }
+    .tools { flex-direction:column; }
+    .tools button { width:100%; }
+    .zones { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .zone-tile { padding:9px 5px; border-radius:14px; }
+    .zone-tile strong { font-size:28px; }
+    .cities { gap:6px; }
+    .city-tab { padding:5px 10px; }
+    .grid { grid-template-columns:1fr; padding-left:6px; padding-right:6px; }
+    .head { padding-left:10px; padding-right:10px; }
+    .tally { gap:3px; }
+    .count { padding:3px 7px; }
+  }
+  @media (max-width:380px) {
+    .zones { grid-template-columns:1fr; }
+    .top-player { min-height:0; }
+    .top-player .rank { top:12px; right:10px; padding:5px 10px; font-size:13px; }
+    .top-player .score { font-size:11px; }
+  }
 </style>
 </head>
 <body>
@@ -185,6 +247,43 @@
     if (v.uploaded_at) info.append(el('div', 'muted', new Date(v.uploaded_at).toLocaleString()));
     row.append(info);
     return row;
+  }
+
+  function renderTopPlayers(players) {
+    const ranked = players.map(player => {
+      const best = player.videos
+        .filter(v => typeof v.speed_kmh === 'number')
+        .sort((a, b) => b.speed_kmh - a.speed_kmh)[0];
+      return best ? { player, best } : null;
+    }).filter(Boolean).sort((a, b) => b.best.speed_kmh - a.best.speed_kmh).slice(0, 3);
+
+    const stats = $('stats');
+    stats.replaceChildren(...ranked.map((item, index) => {
+      const rank = index + 1;
+      const card = el('div', 'top-player rank-' + rank);
+      const badge = el('div', 'rank-badge', '#' + rank);
+      const video = item.best.output_url || item.best.input_url ? el('video') : el('div', 'novideo', 'No video');
+      if (video.tagName === 'VIDEO') {
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.muted = true;        // browsers allow autoplay only when muted
+        video.autoplay = true;
+        video.loop = true;
+        video.src = item.best.output_url || item.best.input_url;
+        video.play().catch(() => {});   // autoplay blocked: the controls still work
+      }
+      const details = el('div');
+      details.append(el('b', '', item.player.name || ('Player ' + item.player.player_id)));
+      const location = [item.player.zone ? item.player.zone + ' zone' : '', item.player.city].filter(Boolean).join(' • ');
+      const meta = el('div', 'player-meta');
+      meta.append(el('small', '', 'Player ID: ' + item.player.player_id));
+      meta.append(el('div', 'top-speed', item.best.speed_kmh.toFixed(1) + ' km/h'));
+      details.append(meta);
+      details.append(el('small', '', location || 'Player profile'));
+      card.append(video, badge, details);
+      return card;
+    }));
   }
 
   // How many of a player's videos came in, are still being worked on, failed, got a speed, or finished without one.
@@ -316,7 +415,7 @@
       tile.type = 'button';
       tile.setAttribute('aria-pressed', String(zone === zoneChoice));
       const count = el('strong', '', String(videos.length));
-      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • +' + fresh + ' today'));
+      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • +' + fresh + ' ' + (fresh === 1 ? 'video' : 'videos')));
       tile.title = 'Videos: ' + videos.length;
       tile.onclick = () => { zoneChoice = zone; cityChoice = ''; render(); };
       zonesBox.append(tile);
@@ -356,7 +455,7 @@
       cityPlayers.forEach(p => players.append(group('p' + p.player_id,
         (p.name || 'P').trim().charAt(0).toUpperCase(),
         p.name || 'Player',
-        'Number ' + p.player_id,
+        'Player ID: ' + p.player_id,
         byBall(p.videos), false)));    // its videos load only when the admin opens the player
       box.append(banner, players);
       list.append(box);
@@ -369,11 +468,14 @@
     if (!list.children.length) list.append(el('div', 'note', query ? 'No players found.' : 'No videos yet.'));
 
     const count = data.players.reduce((n, p) => n + p.videos.length, 0);
-    $('stats').replaceChildren(...[[data.players.length, 'Players'], [count, 'Videos with a player number'], [data.legacy.length, 'Older uploads']].map(([n, label]) => {
-      const box = el('div', 'stat');
-      box.append(el('b', '', String(n)), el('span', '', label));
-      return box;
-    }));
+    let rankingPlayers = players;
+    if (cityChoice) {
+      const [selectedZone, selectedCity] = cityChoice.split('|');
+      rankingPlayers = (zones.get(selectedZone) && zones.get(selectedZone).get(selectedCity)) || players;
+    } else if (zoneChoice) {
+      rankingPlayers = zones.get(zoneChoice) ? [...zones.get(zoneChoice).values()].flat() : players;
+    }
+    renderTopPlayers(rankingPlayers);
   }
 
   async function load() {

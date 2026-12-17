@@ -102,3 +102,6 @@ storage/app_jobs/*
 storage/input/*
 storage/output_video/cli/
 
+
+# Local test videos and reports
+ball3/
