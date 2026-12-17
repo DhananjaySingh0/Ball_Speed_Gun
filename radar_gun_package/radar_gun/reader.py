@@ -387,7 +387,7 @@ def _lcd_background(frame: np.ndarray, box) -> bool:
     bg_s = hsv[..., 1][bg].astype(np.float32)
     return (
         bg_v.mean() >= 90
-        and bg_s.mean() <= 80
+        and bg_s.mean() <= 100
         and bg_v.std() <= 30
         and bg_v.mean() - fg_v.mean() >= 35
     )
@@ -593,6 +593,10 @@ def _assess(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
     The winning speed, its share of the vote weight, and the reasons it is not confirmed
     (an empty list means confirmed).
     """
+    if any(r.evidence in ("unit", "lcd") for r in readings):
+        # Digits with no KPH label and no LCD behind them (keyboard keys, signs, scoreboards)
+        # are not a radar display: once a real display is seen they must not vote against it.
+        readings = [r for r in readings if r.evidence in ("unit", "lcd")]
     readings = _current_display(readings)
     weights: Dict[float, float] = defaultdict(float)
     for r in readings:
