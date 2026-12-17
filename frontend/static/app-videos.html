@@ -33,8 +33,48 @@
   .head { width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0; color:var(--text); padding:14px 16px; font-weight:400; }
   .avatar { width:42px; height:42px; flex:none; border-radius:50%; background:var(--pink); color:#fff; display:grid; place-items:center; font-weight:800; font-size:17px; }
   .who { flex:1; min-width:0; } .who b { display:block; font-size:16px; } .who span { color:var(--muted); font-size:12px; }
+  .tally { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+  .tally .count b { margin-left:4px; }
+  .count.ok { color:var(--green); border-color:var(--green); }
+  .count.bad { color:#c0392b; border-color:#c0392b; }
   .count { background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:3px 12px; font-size:12px; white-space:nowrap; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:14px; padding:4px 14px 16px; }
+  .folder.zone > .head { background:var(--card2); }
+  .avatar.zone { border-radius:10px; }
+  .avatar.city { border-radius:10px; background:var(--accent); }
+  .inside { padding:0 12px 4px; }
+  .inside .player { margin-bottom:10px; }
+  .zones { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+  .zone-tile { background:var(--card); border:2px solid var(--pink); border-radius:18px; padding:12px 8px; text-align:center; color:var(--pink); display:block; width:100%; }
+  .zone-tile b { display:block; font-size:15px; font-weight:800; }
+  .zone-tile strong { display:block; font-size:34px; line-height:1.15; font-weight:800; }
+  .zone-tile span { display:block; font-size:12px; font-weight:700; }
+  .zone-tile[aria-pressed="true"] { background:var(--pink); color:#fff; }
+  .cities { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 18px; }
+  .city-tab { background:var(--card); border:1px solid var(--pink); color:var(--pink); border-radius:20px; padding:5px 14px; font-size:13px; font-weight:700; }
+  .city-tab small { margin-left:6px; font-weight:700; opacity:.8; }
+  .city-tab[aria-pressed="true"] { background:var(--pink); color:#fff; }
+  .tablewrap { overflow-x:auto; padding:4px 14px 16px; }
+  table.balls { width:100%; border-collapse:collapse; table-layout:fixed; min-width:680px; }
+  table.balls th { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:8px 10px; border-bottom:2px solid var(--line); text-align:center; }
+  table.balls td { padding:12px 10px; border-bottom:1px solid var(--line); vertical-align:middle; text-align:center; }
+  table.balls th:nth-child(1), table.balls td:nth-child(1) { width:9%; }
+  table.balls th:nth-child(2), table.balls td:nth-child(2),
+  table.balls th:nth-child(3), table.balls td:nth-child(3) { width:29%; }
+  table.balls th:nth-child(4), table.balls td:nth-child(4) { width:33%; }
+  table.balls .ballcell { font-size:22px; font-weight:800; color:var(--pink); }
+  table.balls video, table.balls .novideo { display:block; width:100%; max-width:200px; margin:0 auto; aspect-ratio:4/5; border-radius:8px; }
+  table.balls .resultcell .speed { font-size:30px; }
+  .citybox { margin-bottom:26px; }
+  .cityhead { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:0 2px 10px; border-bottom:2px solid var(--pink); }
+  .cityhead .who { flex:1; min-width:180px; }
+  .cityhead .who b { font-size:22px; } .cityhead .who span { font-size:13px; }
+  .cityhead .kind { display:block; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--pink); }
+  .playerlist { margin-top:8px; }
+  .playerlist .plabel { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:6px 2px; }
+  .playerlist .player { background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; margin:0; }
+  .playerlist .player .head { padding:12px 2px; }
+  .playerlist .avatar { width:34px; height:34px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px,1fr)); gap:14px; padding:4px 14px 16px; }
   .video { background:var(--card2); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
   video, .novideo { width:100%; aspect-ratio:4/5; background:#000; display:block; }
   .novideo { display:grid; place-items:center; color:var(--muted); }
@@ -45,6 +85,10 @@
   .speed { font-size:28px; font-weight:800; line-height:1.1; } .speed small { font-size:13px; color:var(--muted); font-weight:600; }
   .badge { display:inline-block; border-radius:6px; padding:1px 8px; font-size:11px; font-weight:700; margin-right:4px; border:1px solid var(--line); color:var(--muted); }
   .badge.ok { color:var(--green); border-color:var(--green); }
+  .badge.wait { color:#9a6a00; border-color:#d9a400; background:#fff8e1; }
+  .badge.bad { color:#c0392b; border-color:#c0392b; background:#fdecea; }
+  .resultlabel { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .count.wait { color:#9a6a00; border-color:#d9a400; background:#fff8e1; }
   .muted { color:var(--muted); font-size:12px; margin-top:6px; }
   .warn { color:var(--red); font-size:12px; margin-top:6px; }
   .more { display:block; margin:0 auto 16px; background:var(--card2); color:var(--accent); border-color:var(--line); }
@@ -69,9 +113,11 @@
   <section id="content" hidden>
     <div class="stats" id="stats"></div>
     <div class="tools">
-      <input type="search" id="search" placeholder="Search by player name, number or city">
+      <input type="search" id="search" placeholder="Search by player name, number, city or zone">
       <button type="button" id="refresh">Refresh</button>
     </div>
+    <div class="zones" id="zones"></div>
+    <div class="cities" id="cities"></div>
     <div id="list"></div>
   </section>
 
@@ -86,6 +132,8 @@
   let password = '';
   let data = null;
   const openState = {};
+  let zoneChoice = '';          // '' = all zones
+  let cityChoice = '';          // 'zone|city' of the chosen city tab
   try { password = sessionStorage.getItem('appAdminPassword') || ''; } catch (e) {}
 
   // Text is always set with textContent: names come from the player database
@@ -96,50 +144,107 @@
     return node;
   }
 
-  function videoCard(v) {
-    const card = el('div', 'video');
-    const sources = [['Your video', v.input_url], ['Video with speed', v.output_url]].filter(s => s[1]);
-    if (sources.length) {
-      const player = el('video');
-      player.controls = true;
-      player.playsInline = true;
-      player.preload = 'metadata';
-      player.src = sources[0][1] + '#t=0.5';   // shows a frame as the thumbnail
-      const tabs = el('div', 'tabs');
-      sources.forEach(([label, url], i) => {
-        const tab = el('button', '', label);
-        tab.type = 'button';
-        tab.setAttribute('aria-pressed', String(i === 0));
-        tab.onclick = () => {
-          tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === tab)));
-          player.src = url + '#t=0.5';
-          player.play().catch(() => {});
-        };
-        tabs.append(tab);
-      });
-      card.append(player, tabs);
-    } else {
-      card.append(el('div', 'novideo', 'No video'));
-    }
+  // One ball = one table row: B1 | input video | output video | result
+  function videoRow(v) {
+    const row = el('tr');
+    row.append(el('td', 'ballcell', v.ball ? 'B' + v.ball : 'Ball'));
+    [v.input_url, v.output_url].forEach(url => {
+      const cell = el('td', 'videocell');
+      if (url) {
+        const player = el('video');
+        player.controls = true;
+        player.playsInline = true;
+        player.preload = 'metadata';
+        player.src = url + '#t=0.5';      // shows a frame as the thumbnail
+        cell.append(player);
+      } else {
+        cell.append(el('div', 'novideo', 'Not ready'));
+      }
+      row.append(cell);
+    });
 
-    const info = el('div', 'info');
+    // Result: its speed, and in words where it stands (Pending / Processing / Failed / Done)
+    const info = el('td', 'resultcell');
+    const hasSpeed = typeof v.speed_kmh === 'number';
+    const state = {
+      PENDING: ['Pending', 'wait', 'Waiting in line…'],
+      QUEUED: ['Pending', 'wait', 'Waiting in line…'],
+      PROCESSING: ['Processing', 'wait', 'Working out the speed…'],
+      FAILED: ['Failed', 'bad', 'Could not be checked'],
+    }[v.status] || (hasSpeed ? ['Done', 'ok', ''] : ['Speed not read', 'bad', 'No speed available']);
     const speed = el('div', 'speed');
-    if (typeof v.speed_kmh === 'number') {
-      speed.append(v.speed_kmh.toFixed(1) + ' ', el('small', '', 'km/h'));
-    } else {
-      speed.append(el('small', '', v.status === 'PROCESSING' ? 'Working out the speed…' : 'No speed available'));
-    }
+    if (hasSpeed) speed.append(v.speed_kmh.toFixed(1) + ' ', el('small', '', 'km/h'));
+    else speed.append(el('small', '', state[2]));
     const badges = el('div');
-    const statusWords = { COMPLETED: 'Done', PROCESSING: 'Working on it', QUEUED: 'Waiting', FAILED: 'Could not be checked' };
+    badges.append(el('span', 'badge ' + state[1], state[0]));
     const typeWords = { MEASURED: 'Measured', ESTIMATED: 'Estimated' };
-    if (statusWords[v.status]) badges.append(el('span', 'badge' + (v.status === 'COMPLETED' ? ' ok' : ''), statusWords[v.status]));
-    if (typeWords[v.speed_type]) badges.append(el('span', 'badge', typeWords[v.speed_type]));
+    if (hasSpeed && typeWords[v.speed_type]) badges.append(el('span', 'badge', typeWords[v.speed_type]));
     info.append(speed, badges);
     if (v.placeholder) info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
     if (v.message && !v.placeholder) info.append(el('div', 'muted', PlainText.speedNote(v.message)));
     if (v.uploaded_at) info.append(el('div', 'muted', new Date(v.uploaded_at).toLocaleString()));
-    card.append(info);
-    return card;
+    row.append(info);
+    return row;
+  }
+
+  // How many of a player's videos came in, are still being worked on, failed, got a speed, or finished without one.
+  function summary(videos) {
+    const pending = v => v.status === 'PENDING' || v.status === 'QUEUED';
+    const working = v => v.status === 'PROCESSING';
+    const hasSpeed = v => typeof v.speed_kmh === 'number';
+    const done = videos.filter(v => !pending(v) && !working(v) && v.status !== 'FAILED');
+    return [
+      ['Videos', videos.length, ''],
+      ['Speed read', done.filter(hasSpeed).length, 'ok'],
+      ['Pending', videos.filter(pending).length, 'wait'],
+      ['Processing', videos.filter(working).length, 'wait'],
+      ['Failed', videos.filter(v => v.status === 'FAILED').length, 'bad'],
+      ['Speed not read', done.filter(v => !hasSpeed(v)).length, 'bad'],
+    ];
+  }
+
+  // "SURAT", "surat" and "Surat " are one city
+  function tidy(text) {
+    return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s-])(\w)/g, (m, a, b) => a + b.toUpperCase());
+  }
+
+  // B1, B2, B3 ... in ball order (oldest first when a number is missing)
+  function byBall(videos) {
+    return [...videos].sort((a, b) => (a.ball || 1e9) - (b.ball || 1e9) || String(a.uploaded_at).localeCompare(String(b.uploaded_at)));
+  }
+
+  function tallyEl(videos, hide = []) {
+    const tally = el('div', 'tally');
+    summary(videos).forEach(([label, n, kind]) => {
+      if (hide.includes(label)) return;
+      if (n === 0 && kind) return;            // hide empty problem counts, always show the total
+      const chip = el('span', 'count' + (kind ? ' ' + kind : ''), label);
+      chip.append(el('b', '', String(n)));
+      tally.append(chip);
+    });
+    return tally;
+  }
+
+  // A zone or a city: its head shows the totals of every video below it; the body holds what is inside it.
+  function folder(key, avatar, title, subtitle, videos, build, openByDefault, level) {
+    const box = el('div', 'player folder ' + level);
+    const head = el('button', 'head');
+    head.type = 'button';
+    const who = el('div', 'who');
+    who.append(el('b', '', title), el('span', '', subtitle));
+    head.append(el('div', 'avatar ' + level, avatar), who, tallyEl(videos));
+    const body = el('div', 'inside');
+    let built = false;
+    const setOpen = open => {
+      openState[key] = open;
+      body.hidden = !open;
+      head.setAttribute('aria-expanded', String(open));
+      if (open && !built) { built = true; build(body); }
+    };
+    head.onclick = () => setOpen(body.hidden);
+    box.append(head, body);
+    setOpen(key in openState ? openState[key] : openByDefault);
+    return box;
   }
 
   function group(key, avatar, title, subtitle, videos, openByDefault) {
@@ -148,14 +253,23 @@
     head.type = 'button';
     const who = el('div', 'who');
     who.append(el('b', '', title), el('span', '', subtitle));
-    head.append(el('div', 'avatar', avatar), who, el('span', 'count', videos.length + (videos.length === 1 ? ' video' : ' videos')));
+    const tally = tallyEl(videos, ['Speed read', 'Speed not read']);      // not shown on a player's row
+    head.append(el('div', 'avatar', avatar), who, tally);
     const body = el('div');
-    const grid = el('div', 'grid');
+    const grid = el('div', 'tablewrap');
+    const table = el('table', 'balls');
+    const headRow = el('tr');
+    ['Ball', 'Input video', 'Output video', 'Result'].forEach(h => headRow.append(el('th', '', h)));
+    const thead = el('thead');
+    thead.append(headRow);
+    const tbody = el('tbody');
+    table.append(thead, tbody);
+    grid.append(table);
     const more = el('button', 'more', 'Show more');
     more.type = 'button';
     let shown = 0;
     const addPage = () => {
-      videos.slice(shown, shown + PAGE_SIZE).forEach(v => grid.append(videoCard(v)));
+      videos.slice(shown, shown + PAGE_SIZE).forEach(v => tbody.append(videoRow(v)));
       shown = Math.min(shown + PAGE_SIZE, videos.length);
       more.hidden = shown >= videos.length;
     };
@@ -175,14 +289,80 @@
 
   function render() {
     const query = $('search').value.trim().toLowerCase();
-    const players = data.players.filter(p => !query || [p.player_id, p.name, p.city].join(' ').toLowerCase().includes(query));
+    const players = data.players.filter(p => !query || [p.player_id, p.name, p.city, p.zone].join(' ').toLowerCase().includes(query));
     const list = $('list');
     list.replaceChildren();
-    players.forEach((p, i) => list.append(group('p' + p.player_id,
-      (p.name || 'P').trim().charAt(0).toUpperCase(),
-      p.name || 'Player',
-      ['Number ' + p.player_id, p.city].filter(Boolean).join(' • '),
-      p.videos, i === 0)));
+    const zones = new Map();
+    players.forEach(p => {
+      const zone = tidy(p.zone) || 'Zone not known', city = tidy(p.city) || 'City not known';
+      if (!zones.has(zone)) zones.set(zone, new Map());
+      if (!zones.get(zone).has(city)) zones.get(zone).set(city, []);
+      zones.get(zone).get(city).push(p);
+    });
+    const byName = (a, b) => a.localeCompare(b);
+    const all = ps => ps.flatMap(p => p.videos);
+    const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    const today = new Date().toDateString();
+    const zoneNames = [...zones.keys()].sort(byName);
+    if (zoneChoice && !zones.has(zoneChoice)) zoneChoice = '';
+
+    // One tile per zone that has players, plus "All zones"; the chosen zone's cities are listed below.
+    const zonesBox = $('zones');
+    zonesBox.replaceChildren();
+    [['', 'All zones', players], ...zoneNames.map(z => [z, z + ' zone', [...zones.get(z).values()].flat()])].forEach(([zone, label, zonePlayers]) => {
+      const videos = all(zonePlayers);
+      const fresh = videos.filter(v => v.uploaded_at && new Date(v.uploaded_at).toDateString() === today).length;
+      const tile = el('button', 'zone-tile');
+      tile.type = 'button';
+      tile.setAttribute('aria-pressed', String(zone === zoneChoice));
+      const count = el('strong', '', String(videos.length));
+      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • +' + fresh + ' today'));
+      tile.title = 'Videos: ' + videos.length;
+      tile.onclick = () => { zoneChoice = zone; cityChoice = ''; render(); };
+      zonesBox.append(tile);
+    });
+
+    // The chosen zone's cities are small tabs; the chosen city's players and videos are listed below them.
+    const shown = zoneChoice ? [zoneChoice] : zoneNames;
+    const cityList = [];
+    shown.forEach(zone => zones.get(zone).forEach((cityPlayers, city) => cityList.push([zone, city, cityPlayers])));
+    cityList.sort((x, y) => byName(x[1], y[1]) || byName(x[0], y[0]));
+    if (cityChoice && !cityList.some(([zone, city]) => zone + '|' + city === cityChoice)) cityChoice = '';
+
+    const citiesBox = $('cities');
+    citiesBox.replaceChildren();
+    cityList.forEach(([zone, city, cityPlayers]) => {
+      const key = zone + '|' + city;
+      const tab = el('button', 'city-tab', city);
+      tab.type = 'button';
+      tab.setAttribute('aria-pressed', String(key === cityChoice));
+      tab.append(el('small', '', String(cityPlayers.length)));      // number of players in the city
+      tab.title = zone + ' zone \u2022 ' + plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(all(cityPlayers).length, 'video', 'videos');
+      tab.onclick = () => { cityChoice = key; render(); };
+      citiesBox.append(tab);
+    });
+
+    const chosen = cityList.find(([zone, city]) => zone + '|' + city === cityChoice);
+    if (chosen) {
+      const [zone, city, cityPlayers] = chosen;
+      // The city is a banner; its players sit below it, indented and labelled
+      const box = el('div', 'citybox');
+      const banner = el('div', 'cityhead');
+      const who = el('div', 'who');
+      who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', zone + ' zone \u2022 ' + plural(cityPlayers.length, 'player', 'players')));
+      banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing', 'Failed', 'Speed not read']));   // only the total
+      const players = el('div', 'playerlist');
+      players.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
+      cityPlayers.forEach(p => players.append(group('p' + p.player_id,
+        (p.name || 'P').trim().charAt(0).toUpperCase(),
+        p.name || 'Player',
+        'Number ' + p.player_id,
+        byBall(p.videos), false)));    // its videos load only when the admin opens the player
+      box.append(banner, players);
+      list.append(box);
+    } else if (cityList.length) {
+      list.append(el('div', 'note', 'Choose a city above to see its players and videos.'));
+    }
     if (!query && data.legacy.length) {
       list.append(group('legacy', '?', 'Older app uploads', 'These were sent without a player number', data.legacy, !data.players.length));
     }

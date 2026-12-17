@@ -49,9 +49,9 @@ def _sign(password: str, key: str, kind: str, exp: int) -> str:
 
 
 def _player_info(player_id: str) -> Dict[str, str]:
-    """Name and city from the WPL player directory (cached). Never includes the mobile number."""
+    """Name, city and zone from the WPL player directory (cached). Never includes the mobile number."""
     if not player_id.isdigit():
-        return {"name": "Test player", "city": ""}
+        return {"name": "Test player", "city": "", "zone": ""}
     with _lock:
         if player_id in _players:
             return _players[player_id]
@@ -61,8 +61,9 @@ def _player_info(player_id: str) -> Dict[str, str]:
         with urllib.request.urlopen(url, timeout=6) as response:
             row = (json.load(response).get("results") or [{}])[0]
     except Exception:
-        return {"name": "", "city": ""}  # not cached: try again next time
-    info = {"name": str(row.get("name") or ""), "city": str(row.get("city") or "")}
+        return {"name": "", "city": "", "zone": ""}  # not cached: try again next time
+    info = {"name": str(row.get("name") or ""), "city": str(row.get("city") or ""),
+            "zone": str(row.get("zone") or "")}
     with _lock:
         _players[player_id] = info
     return info
@@ -113,8 +114,10 @@ def _app_videos() -> List[Dict[str, Any]]:
         videos.append({
             "key": request_id,
             "player_id": player_id,
+            "ball": job.get("ball"),
             "uploaded_at": job.get("created_at"),
-            "status": job.get("status"),
+            # PROCESSING is set at upload; "attempts" is set when the worker really starts on it
+            "status": "PENDING" if job.get("status") == "PROCESSING" and not job.get("attempts") else job.get("status"),
             "speed_kmh": speed,
             "speed_type": job.get("speed_type"),
             "placeholder": report.get("placeholder", False),
