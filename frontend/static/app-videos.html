@@ -459,13 +459,16 @@
     if (zoneChoice && !zones.has(zoneChoice)) zoneChoice = '';
 
     // One tile per zone that has players, plus "All zones"; the chosen zone's cities are listed below.
+    const [cityZone, cityName] = cityChoice.split('|');
+    const cityStillShown = cityChoice && zones.has(cityZone) && zones.get(cityZone).has(cityName);
+    const activeZone = cityStillShown ? cityZone : zoneChoice;      // a chosen city lights up the zone it belongs to
     const zonesBox = $('zones');
     zonesBox.replaceChildren();
     [['', 'All zones', players], ...zoneNames.map(z => [z, z + ' zone', [...zones.get(z).values()].flat()])].forEach(([zone, label, zonePlayers]) => {
       const videos = all(zonePlayers);
       const tile = el('button', 'zone-tile');
       tile.type = 'button';
-      tile.setAttribute('aria-pressed', String(zone === zoneChoice));
+      tile.setAttribute('aria-pressed', String(zone === activeZone));
       const count = el('strong', '', String(zone === '' ? zoneNames.length : zones.get(zone).size));   // All zones: how many zones; a zone: how many cities
       tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • ' + plural(videos.length, 'video', 'videos')));
       tile.title = 'Videos: ' + videos.length;
