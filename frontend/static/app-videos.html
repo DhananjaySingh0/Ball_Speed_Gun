@@ -342,10 +342,13 @@
       if (hide.includes(label)) return;
       if (n === 0 && kind) return;            // hide empty problem counts, always show the total
       const chip = el('span', 'count' + (kind ? ' ' + kind : ''), label);
-      // On a player's row the failed chip names the balls: "Failed B2, B3"
-      const failedBalls = showBalls && label === 'Failed'
-        ? byBall(videos.filter(v => v.status === 'FAILED')).map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ') : '';
-      chip.append(el('b', '', failedBalls || String(n)));
+      // On a player's row the problem chips name the balls: "Failed B2, B3", "Speed not read B5"
+      const hasSpeed = v => typeof v.speed_kmh === 'number';
+      const open = v => ['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status);
+      const badBalls = !showBalls ? [] : label === 'Failed' ? videos.filter(v => v.status === 'FAILED')
+        : label === 'Speed not read' ? videos.filter(v => !open(v) && v.status !== 'FAILED' && !hasSpeed(v)) : [];
+      const names = byBall(badBalls).map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ');
+      chip.append(el('b', '', names || String(n)));
       tally.append(chip);
     });
     return tally;
@@ -379,7 +382,7 @@
     head.type = 'button';
     const who = el('div', 'who');
     who.append(el('b', '', title), el('span', '', subtitle));
-    const tally = tallyEl(videos, ['Speed read', 'Speed not read'], true);      // not shown on a player's row; failed balls are named
+    const tally = tallyEl(videos, ['Speed read'], true);      // 'Speed read' is not shown on a player's row; failed and speed-not-read balls are named
     head.append(el('div', 'avatar', avatar), who, tally);
     const body = el('div');
     const grid = el('div', 'tablewrap');
