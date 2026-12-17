@@ -405,7 +405,6 @@
     const byName = (a, b) => a.localeCompare(b);
     const all = ps => ps.flatMap(p => p.videos);
     const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-    const today = new Date().toDateString();
     const zoneNames = [...zones.keys()].sort(byName);
     if (zoneChoice && !zones.has(zoneChoice)) zoneChoice = '';
 
@@ -414,12 +413,11 @@
     zonesBox.replaceChildren();
     [['', 'All zones', players], ...zoneNames.map(z => [z, z + ' zone', [...zones.get(z).values()].flat()])].forEach(([zone, label, zonePlayers]) => {
       const videos = all(zonePlayers);
-      const fresh = videos.filter(v => v.uploaded_at && new Date(v.uploaded_at).toDateString() === today).length;
       const tile = el('button', 'zone-tile');
       tile.type = 'button';
       tile.setAttribute('aria-pressed', String(zone === zoneChoice));
-      const count = el('strong', '', String(videos.length));
-      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • +' + fresh + ' ' + (fresh === 1 ? 'video' : 'videos')));
+      const count = el('strong', '', String(zone === '' ? zoneNames.length : zones.get(zone).size));   // All zones: how many zones; a zone: how many cities
+      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • ' + plural(videos.length, 'video', 'videos')));
       tile.title = 'Videos: ' + videos.length;
       tile.onclick = () => { zoneChoice = zone; cityChoice = ''; render(); };
       zonesBox.append(tile);
