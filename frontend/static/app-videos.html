@@ -307,6 +307,7 @@
       meta.append(el('div', 'top-speed', item.best.speed_kmh.toFixed(1) + ' km/h'));
       details.append(meta);
       details.append(el('small', '', location || 'Player profile'));
+      if (item.player.venue) details.append(el('small', '', item.player.venue));
       card.append(video, badge, details);
       return card;
     }));
@@ -510,7 +511,7 @@
       cityPlayers.forEach((p, index) => players.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city, not the first letter
         p.name || 'Player',
-        'Player ID: ' + p.player_id,
+        'Player ID: ' + p.player_id + (p.venue ? ' \u2022 ' + p.venue : ''),
         byBall(p.videos), false)));    // its videos load only when the admin opens the player
       box.append(banner, players);
       list.append(box);

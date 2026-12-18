@@ -16,6 +16,7 @@ import re
 import threading
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -49,21 +50,39 @@ def _sign(password: str, key: str, kind: str, exp: int) -> str:
 
 
 def _player_info(player_id: str) -> Dict[str, str]:
-    """Name, city and zone from the WPL player directory (cached). Never includes the mobile number."""
+    """Player details from the WPL trial-app API (cached). Never includes the mobile number.
+
+    Needs APP_TRIAL_API_KEY. A missing key, a network error or an API error returns empty fields and is
+    not cached, so the next call tries again. An unknown player id (404) is cached as empty.
+    """
+    empty = {"name": "", "city": "", "zone": "", "category": "", "trial_id": "", "venue": ""}
     if not player_id.isdigit():
-        return {"name": "Test player", "city": "", "zone": ""}
+        return {**empty, "name": "Test player"}
     with _lock:
         if player_id in _players:
             return _players[player_id]
-    base = os.getenv("APP_PLAYER_LOOKUP_URL", "https://wplspeedqueen.com/api/speedqueen/players/")
+    app_key = os.getenv("APP_TRIAL_API_KEY", "")
+    if not app_key:
+        return empty
+    base = os.getenv("APP_TRIAL_API_URL", "https://wplspeedqueen.com/api/trialapp/")
+    url = f"{base}?{urllib.parse.urlencode({'a': 'player', 'player_id': player_id})}"
     try:
-        url = f"{base}?{urllib.parse.urlencode({'player_id': player_id})}"
-        with urllib.request.urlopen(url, timeout=6) as response:
-            row = (json.load(response).get("results") or [{}])[0]
+        req = urllib.request.Request(url, headers={"X-App-Key": app_key})
+        with urllib.request.urlopen(req, timeout=6) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            with _lock:
+                _players[player_id] = empty
+            return empty
+        return empty
     except Exception:
-        return {"name": "", "city": "", "zone": ""}  # not cached: try again next time
+        return empty
+    row = body.get("player") or {}
+    trial = body.get("chosen_trial") or {}
     info = {"name": str(row.get("name") or ""), "city": str(row.get("city") or ""),
-            "zone": str(row.get("zone") or "")}
+            "zone": str(row.get("zone") or ""), "category": str(row.get("category") or ""),
+            "trial_id": str(trial.get("trial_id") or ""), "venue": str(trial.get("venue") or "")}
     with _lock:
         _players[player_id] = info
     return info

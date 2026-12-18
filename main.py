@@ -19,6 +19,20 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 
+def _load_env_file():
+    """Reads KEY=VALUE lines from .env next to main.py; real environment variables win."""
+    path = os.path.join(CURRENT_DIR, ".env")
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            name, value = line.split("=", 1)
+            os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
 def run_server(host: Optional[str] = None, port: Optional[int] = None, reload: bool = False):
     """Starts the FastAPI Web and WebSocket server."""
     import uvicorn
@@ -43,6 +57,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
     parser.add_argument("--reload", action="store_true", help="Enable auto-reload for development")
     args = parser.parse_args()
+    _load_env_file()
     run_server(host=args.host, port=args.port, reload=args.reload)
 
 
