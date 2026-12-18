@@ -41,9 +41,11 @@
   .who { flex:1; min-width:0; } .who b { display:block; font-size:16px; } .who span { color:var(--muted); font-size:12px; }
   .tally { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
   .tally .count b { margin-left:4px; }
-  .count.ok { color:var(--green); border-color:var(--green); }
-  .count.bad { color:#c0392b; border-color:#c0392b; }
-  .count { background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:3px 12px; font-size:12px; white-space:nowrap; }
+  .count.ok { color:var(--green); border:2px solid var(--green); }
+  .count.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; font-weight:800; font-size:13px; padding:3px 12px; }
+  .count.bad b { font-weight:900; }
+  .count { background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:3px 12px; font-size:13px; font-weight:800; white-space:nowrap; }
+  .count b { font-weight:900; }
   .folder.zone > .head { background:var(--card2); }
   .avatar.zone { border-radius:10px; }
   .avatar.city { border-radius:10px; background:var(--accent); }
@@ -56,8 +58,8 @@
   .zone-tile span { display:block; font-size:12px; font-weight:700; }
   .zone-tile[aria-pressed="true"] { background:var(--pink); color:#fff; }
   .cities { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 18px; }
-  .city-tab { background:var(--card); border:1px solid var(--pink); color:var(--pink); border-radius:20px; padding:5px 14px; font-size:13px; font-weight:700; }
-  .city-tab small { margin-left:6px; font-weight:700; opacity:.8; }
+  .city-tab { background:var(--card); border:1px solid var(--pink); color:var(--pink); border-radius:20px; padding:5px 14px; font-size:14px; font-weight:800; }
+  .city-tab small { margin-left:6px; font-size:14px; font-weight:900; opacity:1; }
   .city-tab[aria-pressed="true"] { background:var(--pink); color:#fff; }
   .tablewrap { overflow-x:auto; padding:4px 14px 16px; }
   table.balls { width:100%; border-collapse:collapse; table-layout:fixed; min-width:680px; }
