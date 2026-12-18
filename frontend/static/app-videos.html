@@ -506,7 +506,7 @@
       const banner = el('div', 'cityhead');
       const who = el('div', 'who');
       who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', zone + ' zone \u2022 ' + plural(cityPlayers.length, 'player', 'players')));
-      banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing', 'Failed', 'Speed not read']));   // only the total
+      banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
       const players = el('div', 'playerlist');
       players.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
       cityPlayers.forEach((p, index) => players.append(group('p' + p.player_id,
