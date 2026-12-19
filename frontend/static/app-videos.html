@@ -56,6 +56,8 @@
   .zone-tile b { display:block; font-size:15px; font-weight:800; }
   .zone-tile strong { display:block; font-size:34px; line-height:1.15; font-weight:800; }
   .zone-tile span { display:block; font-size:12px; font-weight:700; }
+  .zone-tile span.failed { margin-top:2px; color:#c0392b; font-weight:800; }
+  .zone-tile[aria-pressed="true"] span.failed { color:#fff; background:#c0392b; border-radius:10px; padding:0 8px; display:inline-block; }
   .zone-tile[aria-pressed="true"] { background:var(--pink); color:#fff; }
   .cities { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 18px; }
   .city-tab { background:var(--card); border:1px solid var(--pink); color:var(--pink); border-radius:20px; padding:5px 14px; font-size:14px; font-weight:800; }
@@ -217,8 +219,7 @@
   let password = '';
   let data = null;
   const openState = {};
-  let zoneChoice = '';          // '' = all zones
-  let cityChoice = '';          // 'zone|city' of the chosen city tab
+  let cityChoice = '';          // the chosen city ('' = all cities)
   let dayChoice = '';           // '' = every date, else 'YYYY-MM-DD' in this browser's own time zone
 
   // The day a video came in, in the viewer's own time zone (the server sends UTC)
@@ -412,76 +413,59 @@
     const legacy = data.legacy.filter(onDay);
     const list = $('list');
     list.replaceChildren();
-    const zones = new Map();
+    // One tile per city: how many players, how many videos, how many failed.
+    const cities = new Map();
     players.forEach(p => {
-      const zone = tidy(p.zone) || 'Zone not known', city = tidy(p.city) || 'City not known';
-      if (!zones.has(zone)) zones.set(zone, new Map());
-      if (!zones.get(zone).has(city)) zones.get(zone).set(city, []);
-      zones.get(zone).get(city).push(p);
+      const city = tidy(p.city) || 'City not known';
+      if (!cities.has(city)) cities.set(city, []);
+      cities.get(city).push(p);
     });
     const byName = (a, b) => a.localeCompare(b);
     const all = ps => ps.flatMap(p => p.videos);
     const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-    const zoneNames = [...zones.keys()].sort(byName);
-    if (zoneChoice && !zones.has(zoneChoice)) zoneChoice = '';
+    const failedIn = ps => all(ps).filter(v => v.status === 'FAILED').length;
+    const cityNames = [...cities.keys()].sort(byName);
+    if (cityChoice && !cities.has(cityChoice)) cityChoice = '';
 
-    // One tile per zone that has players, plus "All zones"; the chosen zone's cities are listed below.
-    const [cityZone, cityName] = cityChoice.split('|');
-    const cityStillShown = cityChoice && zones.has(cityZone) && zones.get(cityZone).has(cityName);
-    const activeZone = cityStillShown ? cityZone : zoneChoice;      // a chosen city lights up the zone it belongs to
     const zonesBox = $('zones');
     zonesBox.replaceChildren();
-    [['', 'All zones', players], ...zoneNames.map(z => [z, z + ' zone', [...zones.get(z).values()].flat()])].forEach(([zone, label, zonePlayers]) => {
-      const videos = all(zonePlayers);
+    [['', 'All cities', players], ...cityNames.map(c => [c, c, cities.get(c)])].forEach(([city, label, cityPlayers]) => {
+      const videos = all(cityPlayers);
+      const failed = failedIn(cityPlayers);
       const tile = el('button', 'zone-tile');
       tile.type = 'button';
-      tile.setAttribute('aria-pressed', String(zone === activeZone));
-      const count = el('strong', '', String(zone === '' ? zoneNames.length : zones.get(zone).size));   // All zones: how many zones; a zone: how many cities
-      tile.append(el('b', '', label), count, el('span', '', plural(zonePlayers.length, 'player', 'players') + ' • ' + plural(videos.length, 'video', 'videos')));
-      tile.title = 'Videos: ' + videos.length;
-      tile.onclick = () => { zoneChoice = zone; cityChoice = ''; render(); };
+      tile.setAttribute('aria-pressed', String(city === cityChoice));
+      tile.append(
+        el('b', '', label),
+        el('strong', '', String(cityPlayers.length)),
+        el('span', '', plural(videos.length, 'video', 'videos')),
+        el('span', failed ? 'failed' : '', failed + ' failed'));
+      tile.title = plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(videos.length, 'video', 'videos') + ' \u2022 ' + failed + ' failed';
+      tile.onclick = () => { cityChoice = city; render(); };
       zonesBox.append(tile);
     });
+    $('cities').replaceChildren();
 
-    // The chosen zone's cities are small tabs; the chosen city's players and videos are listed below them.
-    const shown = zoneChoice ? [zoneChoice] : zoneNames;
-    const cityList = [];
-    shown.forEach(zone => zones.get(zone).forEach((cityPlayers, city) => cityList.push([zone, city, cityPlayers])));
-    cityList.sort((x, y) => byName(x[1], y[1]) || byName(x[0], y[0]));
-    if (cityChoice && !cityList.some(([zone, city]) => zone + '|' + city === cityChoice)) cityChoice = '';
-
-    const citiesBox = $('cities');
-    citiesBox.replaceChildren();
-    cityList.forEach(([zone, city, cityPlayers]) => {
-      const key = zone + '|' + city;
-      const tab = el('button', 'city-tab', city);
-      tab.type = 'button';
-      tab.setAttribute('aria-pressed', String(key === cityChoice));
-      tab.append(el('small', '', String(cityPlayers.length)));      // number of players in the city
-      tab.title = zone + ' zone \u2022 ' + plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(all(cityPlayers).length, 'video', 'videos');
-      tab.onclick = () => { cityChoice = key; render(); };
-      citiesBox.append(tab);
-    });
-
-    const chosen = cityList.find(([zone, city]) => zone + '|' + city === cityChoice);
+    const chosen = cityChoice ? [cityChoice, cities.get(cityChoice)] : null;
     if (chosen) {
-      const [zone, city, cityPlayers] = chosen;
+      const [city, cityPlayers] = chosen;
+      const zoneText = [...new Set(cityPlayers.map(p => tidy(p.zone)).filter(Boolean))].join(', ');
       // The city is a banner; its players sit below it, indented and labelled
       const box = el('div', 'citybox');
       const banner = el('div', 'cityhead');
       const who = el('div', 'who');
-      who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', zone + ' zone \u2022 ' + plural(cityPlayers.length, 'player', 'players')));
+      who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', (zoneText ? zoneText + ' zone \u2022 ' : '') + plural(cityPlayers.length, 'player', 'players')));
       banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
-      const players = el('div', 'playerlist');
-      players.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
-      cityPlayers.forEach((p, index) => players.append(group('p' + p.player_id,
+      const playerBox = el('div', 'playerlist');
+      playerBox.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
+      cityPlayers.forEach((p, index) => playerBox.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city, not the first letter
         p.name || 'Player',
         'Player ID: ' + p.player_id + (p.venue ? ' \u2022 ' + p.venue : ''),
         byBall(p.videos), false)));    // its videos load only when the admin opens the player
-      box.append(banner, players);
+      box.append(banner, playerBox);
       list.append(box);
-    } else if (cityList.length) {
+    } else if (cityNames.length) {
       list.append(el('div', 'note', 'Choose a city above to see its players and videos.'));
     }
     if (!query && legacy.length) {
@@ -491,13 +475,6 @@
     renderDayBar(players, legacy);
 
     const count = data.players.reduce((n, p) => n + p.videos.length, 0);
-    let rankingPlayers = players;
-    if (cityChoice) {
-      const [selectedZone, selectedCity] = cityChoice.split('|');
-      rankingPlayers = (zones.get(selectedZone) && zones.get(selectedZone).get(selectedCity)) || players;
-    } else if (zoneChoice) {
-      rankingPlayers = zones.get(zoneChoice) ? [...zones.get(zoneChoice).values()].flat() : players;
-    }
   }
 
   async function load() {
