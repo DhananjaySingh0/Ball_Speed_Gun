@@ -44,6 +44,7 @@
   .count.ok { color:var(--green); border:2px solid var(--green); }
   .count.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; font-weight:800; font-size:13px; padding:3px 12px; }
   .count.bad b { font-weight:900; }
+  .count.bad { white-space:normal; max-width:100%; overflow-wrap:anywhere; border-radius:16px; }   /* a long "Speed not read" ball list wraps */
   .count { background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:3px 12px; font-size:13px; font-weight:800; white-space:nowrap; }
   .count b { font-weight:900; }
   .folder.zone > .head { background:var(--card2); }
@@ -92,12 +93,21 @@
   .head.rowgrid .nr { justify-self:center; display:flex; flex-direction:column; align-items:center; gap:3px; }
   .head.rowgrid .nr small { font-size:11px; font-weight:700; color:#c0392b; text-align:center; }
   .head.rowgrid .num.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; }
+  .rowgrid > * { min-width:0; }
+  .head.rowgrid .who b, .head.rowgrid .who span { overflow-wrap:anywhere; }
+  @media (max-width:960px) {
+    .rowgrid { grid-template-columns:40px 64px minmax(0,1fr) repeat(4, 62px) 92px; gap:8px; }
+    .colhead { padding:8px 10px; font-size:10px; letter-spacing:0; }
+  }
   @media (max-width:700px) {
-    .rowgrid { grid-template-columns:36px 52px minmax(70px,1fr) repeat(4, 40px) 64px; gap:6px; }
-    .colhead { padding:8px 8px; font-size:9px; letter-spacing:0; }
-    .playerlist .head.rowgrid { padding:12px 8px; }
-    .head.rowgrid .num { min-width:30px; padding:2px 6px; font-size:12px; }
-    .head.rowgrid .pid { font-size:12px; }
+    .rowgrid { grid-template-columns:30px 44px minmax(0,1fr) repeat(4, 36px) 54px; gap:4px; }
+    .colhead { padding:8px 6px; font-size:8px; letter-spacing:0; overflow-wrap:anywhere; }
+    .playerlist .head.rowgrid { padding:12px 6px; }
+    .head.rowgrid .sno { width:24px; height:24px; font-size:11px; }
+    .head.rowgrid .num { min-width:26px; padding:2px 5px; font-size:12px; }
+    .head.rowgrid .pid { font-size:11px; }
+    .head.rowgrid .who b { font-size:13px; } .head.rowgrid .who span { font-size:11px; }
+    .head.rowgrid .nr small { font-size:9px; }
   }
   .playerlist .plabel { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:6px 2px; }
   .playerlist .player { background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; margin:0; }
