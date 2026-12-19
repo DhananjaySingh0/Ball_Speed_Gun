@@ -106,19 +106,26 @@
   .head.rowgrid .who b, .head.rowgrid .who span { overflow-wrap:anywhere; }
   @media (max-width:960px) {
     .rowgrid { grid-template-columns:40px 64px minmax(0,1fr) repeat(4, 62px) 92px; gap:8px; }
-    .rowgrid.hasloc { grid-template-columns:40px 64px minmax(0,1fr) minmax(0,1.2fr) repeat(4, 62px) 92px; }
     .colhead { padding:8px 10px; font-size:10px; letter-spacing:0; }
   }
+  @media (max-width:1180px) {      /* the All cities table (with Location) needs the compact columns from here down */
+    .rowgrid.hasloc { grid-template-columns:40px 64px minmax(0,1fr) minmax(0,1.2fr) repeat(4, 62px) 92px; gap:8px; }
+    .colhead.hasloc { padding:8px 10px; font-size:10px; letter-spacing:0; }
+  }
+  .pidm { display:none; }
+  @media (min-width:701px) { .hasloc .who span.v { display:none; } }     /* the Location column shows it on wide screens */
   @media (max-width:700px) {
-    .rowgrid { grid-template-columns:30px 44px minmax(0,1fr) repeat(4, 36px) 54px; gap:4px; }
-    .rowgrid.hasloc { grid-template-columns:28px 40px minmax(0,1fr) minmax(0,1fr) repeat(4, 34px) 50px; gap:3px; }
-    .head.rowgrid .loc { font-size:10px; }
-    .colhead { padding:8px 6px; font-size:8px; letter-spacing:0; overflow-wrap:anywhere; }
+    /* phone: the player id moves under the name and the location under it, so the name gets room */
+    .rowgrid, .rowgrid.hasloc { grid-template-columns:28px minmax(0,1fr) repeat(4, 40px) 52px; gap:4px; }
+    .head.rowgrid > .pid, .head.rowgrid > .loc { display:none; }
+    .colhead.rowgrid > span:nth-child(2), .colhead.hasloc > span:nth-child(4) { display:none; }
+    .colhead { padding:8px 6px; font-size:8px; letter-spacing:0; overflow-wrap:normal; word-break:normal; }
     .playerlist .head.rowgrid { padding:12px 6px; }
     .head.rowgrid .sno { width:24px; height:24px; font-size:11px; }
     .head.rowgrid .num { min-width:26px; padding:2px 5px; font-size:12px; }
-    .head.rowgrid .pid { font-size:11px; }
-    .head.rowgrid .who b { font-size:13px; } .head.rowgrid .who span { font-size:11px; }
+    .head.rowgrid .who b { font-size:14px; overflow-wrap:anywhere; }
+    .head.rowgrid .who span { font-size:11px; overflow-wrap:anywhere; }
+    .head.rowgrid .who .pidm { display:block; font-weight:700; color:var(--muted); }
     .head.rowgrid .nr small { font-size:9px; }
   }
   .playerlist .plabel { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:6px 2px; }
@@ -440,7 +447,8 @@
       };
       const name = el('div', 'who');
       name.append(el('b', '', title));
-      if (cols.venue && cols.location === undefined) name.append(el('span', '', cols.venue));   // All cities has its own Location column
+      if (cols.venue) name.append(el('span', cols.location !== undefined ? 'v' : '', cols.venue));   // All cities has a Location column on wide screens, so there the venue shows under the name on phones only
+      name.append(el('span', 'pidm', 'ID ' + cols.id));                                                // the player id under the name (phones; the ID column is hidden there)
       head.classList.add('rowgrid');
       if (cols.location !== undefined) head.classList.add('hasloc');   // All cities: a Location column after the name
       head.append(el('span', 'sno', avatar), el('span', 'pid', cols.id), name,
