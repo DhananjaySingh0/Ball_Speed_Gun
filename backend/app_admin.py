@@ -2,7 +2,7 @@
 "App Videos" section of the website: every video sent by the mobile app, grouped by player.
 
     GET /api/app/admin/videos                      header X-Admin-Password
-    POST /api/app/admin/manual-speed               header X-Admin-Password, JSON {"key": "...", "speed_kmh": 112.5}
+    POST /api/app/admin/manual-speed               JSON {"key": "...", "speed_kmh": 112.5}
     GET /api/app/admin/file?key=..&kind=..&exp=..&sig=..   signed link used by the video player
 
 Password: env APP_ADMIN_PASSWORD. The section is disabled while it is empty.
@@ -213,13 +213,8 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
 
 
 @router.post("/manual-speed")
-async def manual_speed(request: Request, x_admin_password: Optional[str] = Header(None)):
-    """Types in the speed of a ball whose speed the system could not read. Needs the admin password."""
-    expected = os.getenv("APP_ADMIN_PASSWORD", "")
-    if not expected:
-        return _error(503, "Set APP_ADMIN_PASSWORD on the server to enter speeds by hand.")
-    if not x_admin_password or not hmac.compare_digest(x_admin_password.encode(), expected.encode()):
-        return _error(401, "Wrong admin password.")
+async def manual_speed(request: Request):
+    """Types in the speed of a ball whose speed the system could not read (no password, like the list)."""
     try:
         body = await request.json()
         key = str(body.get("key", ""))
