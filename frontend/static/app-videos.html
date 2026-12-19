@@ -99,14 +99,20 @@
   .head.rowgrid .nr.wait small { color:#9a6a00; }
   .head.rowgrid .nr.plain small { color:var(--muted); }
   .head.rowgrid .num.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; }
+  .rowgrid.hasloc { grid-template-columns:60px 90px minmax(160px,1fr) 120px repeat(4, 96px) 130px; }
+  .colhead.hasloc span:nth-child(4) { text-align:left; }
+  .head.rowgrid .loc { font-weight:600; font-size:13px; overflow-wrap:anywhere; }
   .rowgrid > * { min-width:0; }
   .head.rowgrid .who b, .head.rowgrid .who span { overflow-wrap:anywhere; }
   @media (max-width:960px) {
     .rowgrid { grid-template-columns:40px 64px minmax(0,1fr) repeat(4, 62px) 92px; gap:8px; }
+    .rowgrid.hasloc { grid-template-columns:40px 64px minmax(0,1fr) 84px repeat(4, 62px) 92px; }
     .colhead { padding:8px 10px; font-size:10px; letter-spacing:0; }
   }
   @media (max-width:700px) {
     .rowgrid { grid-template-columns:30px 44px minmax(0,1fr) repeat(4, 36px) 54px; gap:4px; }
+    .rowgrid.hasloc { grid-template-columns:28px 40px minmax(0,1fr) 44px repeat(4, 34px) 50px; gap:3px; }
+    .head.rowgrid .loc { font-size:10px; }
     .colhead { padding:8px 6px; font-size:8px; letter-spacing:0; overflow-wrap:anywhere; }
     .playerlist .head.rowgrid { padding:12px 6px; }
     .head.rowgrid .sno { width:24px; height:24px; font-size:11px; }
@@ -436,7 +442,9 @@
       name.append(el('b', '', title));
       if (cols.venue) name.append(el('span', '', cols.venue));
       head.classList.add('rowgrid');
+      if (cols.location !== undefined) head.classList.add('hasloc');   // All cities: a Location column after the name
       head.append(el('span', 'sno', avatar), el('span', 'pid', cols.id), name,
+        ...(cols.location !== undefined ? [el('span', 'loc', cols.location)] : []),
         withBalls(videos, '', 'all'), withBalls(videos, 'ok', 'read'), withBalls(videos, 'wait', 'wait'),
         withBalls(videos, 'bad', 'failed'), withBalls(videos, 'bad', 'notread'));
     } else {
@@ -548,15 +556,15 @@
       banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
       const playerBox = el('div', 'playerlist');
       playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
-      const colHead = el('div', 'colhead rowgrid');
-      ['Sl.no', 'Player ID', 'Player name', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
+      const colHead = el('div', 'colhead rowgrid' + (cityChoice ? '' : ' hasloc'));
+      ['Sl.no', 'Player ID', 'Player name', ...(cityChoice ? [] : ['Location']), 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
       playerBox.append(colHead);
       cityPlayers.forEach((p, index) => playerBox.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city
         p.name || 'Player',
         '',
         byBall(p.videos), false,    // its videos load only when the admin opens the player
-        { id: p.player_id, venue: cityChoice ? p.venue : [tidy(p.city), p.venue].filter(Boolean).join(' \u2022 ') })));
+        { id: p.player_id, venue: p.venue, location: cityChoice ? undefined : (tidy(p.city) || 'City not known') })));
       box.append(banner, playerBox);
       list.append(box);
     } else if (cityNames.length) {
