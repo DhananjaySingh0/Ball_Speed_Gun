@@ -74,9 +74,7 @@
   table.balls th:nth-child(4), table.balls td:nth-child(4) { width:33%; }
   table.balls .ballcell { font-size:22px; font-weight:800; color:var(--pink); }
   table.balls video, table.balls .novideo { display:block; width:100%; max-width:200px; margin:0 auto; aspect-ratio:4/5; border-radius:8px; }
-  .manual { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
-  .manual input { width:96px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; }
-  .manual button { padding:6px 12px; font-size:13px; }
+  .enter { display:inline-block; margin-top:8px; padding:6px 14px; border-radius:20px; background:var(--pink); color:#fff; font-size:13px; font-weight:800; text-decoration:none; }
   table.balls .resultcell .speed { font-size:30px; }
   .citybox { margin-bottom:26px; }
   .cityhead { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:0 2px 10px; border-bottom:2px solid var(--pink); }
@@ -311,32 +309,14 @@
     else speed.append(el('small', '', state[2]));
     const badges = el('div');
     badges.append(el('span', 'badge ' + state[1], state[0]));
-    const typeWords = { MEASURED: 'Measured', ESTIMATED: 'Estimated', MANUAL: 'Entered by hand' };
+    const typeWords = { MEASURED: 'Measured', ESTIMATED: 'Estimated' };
     if (hasSpeed && typeWords[v.speed_type]) badges.append(el('span', 'badge', typeWords[v.speed_type]));
     info.append(speed, badges);
-    // A finished ball with no speed (or one typed by hand) can be typed in: the admin enters the speed in km/h
-    if (v.player_id !== null && (v.speed_type === 'MANUAL' || (!hasSpeed && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)))) {
-      const form = el('form', 'manual');
-      const input = el('input');
-      input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '160';
-      input.placeholder = 'Speed km/h'; input.required = true; input.setAttribute('aria-label', 'Speed in km/h');
-      const save = el('button', '', v.speed_type === 'MANUAL' ? 'Change' : 'Save speed');
-      save.type = 'submit';
-      const note = el('div', 'muted');
-      form.append(input, save);
-      form.onsubmit = async event => {
-        event.preventDefault();
-        save.disabled = true; note.textContent = 'Saving…';
-        try {
-          const response = await fetch('/api/app/admin/manual-speed', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
-            body: JSON.stringify({ key: v.key, speed_kmh: Number(input.value) }) });
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.message || 'Could not save the speed.');
-          await load();
-        } catch (error) { note.textContent = error.message; save.disabled = false; }
-      };
-      info.append(form, note);
+    // A finished ball with no speed: the speed is typed on the website's staff page of this player (the ranking and report card follow from there)
+    if (data.site_url && v.player_id && v.ball && !hasSpeed && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)) {
+      const enter = el('a', 'enter', 'Enter speed');
+      enter.href = data.site_url + '/staff/player.php?id=' + encodeURIComponent(v.player_id) + '#b' + v.ball;
+      info.append(enter);
     }
     if (v.placeholder) info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
     if (v.message && !v.placeholder) info.append(el('div', 'muted', PlainText.speedNote(v.message)));
