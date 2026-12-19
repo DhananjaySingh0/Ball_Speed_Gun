@@ -39,9 +39,9 @@ if ROOT_DIR not in sys.path:
 import v5_adapter  # noqa: E402
 
 try:
-    from .storage_paths import JOBS_DIR, MOBILE_INPUT_DIR, MOBILE_OUTPUT_DIR, PLAYER_ID_RE, reserve_ball_file
+    from .storage_paths import JOBS_DIR, MOBILE_INPUT_DIR, MOBILE_OUTPUT_DIR, PLAYER_ID_RE, player_folder, reserve_ball_file
 except ImportError:
-    from storage_paths import JOBS_DIR, MOBILE_INPUT_DIR, MOBILE_OUTPUT_DIR, PLAYER_ID_RE, reserve_ball_file
+    from storage_paths import JOBS_DIR, MOBILE_INPUT_DIR, MOBILE_OUTPUT_DIR, PLAYER_ID_RE, player_folder, reserve_ball_file
 
 INPUT_DIR = MOBILE_INPUT_DIR
 RESULTS_DIR = MOBILE_OUTPUT_DIR
@@ -188,7 +188,7 @@ def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: 
 def _output_dir(job: Dict[str, Any]) -> str:
     """Result folder of a job. Jobs created before ball numbering use the request_id."""
     folder = f"ball{job['ball']}" if job.get("ball") else job.get("request_id", "")
-    return os.path.join(RESULTS_DIR, job.get("player_id", ""), folder)
+    return os.path.join(RESULTS_DIR, job.get("player_folder") or job.get("player_id", ""), folder)
 
 
 def _process(request_id: str) -> None:
@@ -306,13 +306,23 @@ def analyze(
         return _error(400, "video must be .mp4, .mov, .webm or .avi.")
 
     request_id = uuid.uuid4().hex
-    player_dir = os.path.join(INPUT_DIR, player_id)
+    # <City>/<Player name> when the player's details can be looked up, else the player_id folder
+    try:
+        try:
+            from .app_admin import _player_info
+        except ImportError:
+            from app_admin import _player_info
+        info = _player_info(player_id)
+    except Exception:
+        info = {}
+    folder = player_folder(info.get("city", ""), info.get("name", ""), player_id, INPUT_DIR, RESULTS_DIR)
+    player_dir = os.path.join(INPUT_DIR, folder)
     os.makedirs(player_dir, exist_ok=True)
 
     limit = _max_upload_bytes()
     if shutil.disk_usage(player_dir).free < limit * 5:
         return _error(500, "Server storage is full. Please try again later.")
-    ball, input_path = reserve_ball_file(player_dir, os.path.join(RESULTS_DIR, player_id), player_id, ext)
+    ball, input_path = reserve_ball_file(player_dir, os.path.join(RESULTS_DIR, folder), player_id, ext)
 
     size = 0
     with open(input_path, "wb") as out:
@@ -335,6 +345,7 @@ def analyze(
     _save_job({
         "request_id": request_id,
         "player_id": player_id,
+        "player_folder": folder,
         "status": "PROCESSING",
         "input_path": input_path,
         "ball": ball,
