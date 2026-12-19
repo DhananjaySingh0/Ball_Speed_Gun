@@ -7,6 +7,7 @@
 Password: env APP_ADMIN_PASSWORD. The section is disabled while it is empty.
 """
 
+import asyncio
 import glob
 import hashlib
 import hmac
@@ -25,9 +26,11 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 try:
+    from . import wpl_site
     from .app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
     from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 except ImportError:
+    import wpl_site
     from app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
     from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
@@ -206,10 +209,37 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
         players[pid]["videos"].append(public(video))
     return {
         "success": True,
-        "site_url": os.getenv("WPL_SITE_URL", "").strip().rstrip("/"),     # the WPL website: its staff player page is where a speed is typed
         "players": list(players.values()),
         "legacy": [public(v) for v in sorted(_legacy_videos(), key=newest, reverse=True)],
     }
+
+
+@router.post("/manual-speed")
+async def manual_speed(request: Request):
+    """A speed typed on the App Videos page for a ball whose speed was not read: saved on the WPL website
+    (staff player form, so the ranking and report card follow), then shown here."""
+    try:
+        body = await request.json()
+        key = str(body.get("key", ""))
+        speed = round(float(body.get("speed_kmh")), 1)
+    except (ValueError, TypeError, AttributeError):
+        return _error(400, "Send the video and a speed in km/h.")
+    if not 30 <= speed <= 160:
+        return _error(400, "The speed must be between 30 and 160 km/h.")
+    job = _load_job(key) if re.fullmatch(r"[a-f0-9]{32}", key) else None
+    if not job:
+        return _error(404, "Video not found.")
+    if job.get("status") in ("PROCESSING", "QUEUED", "PENDING", "FAILED"):
+        return _error(409, "This video is not finished yet, so a speed cannot be entered.")
+    try:
+        await asyncio.to_thread(wpl_site.save_speed, job.get("player_id", ""), int(job.get("ball") or 0), speed)
+    except wpl_site.SiteError as exc:
+        return _error(502, str(exc))
+    job["speed"] = {**(job.get("speed") or {}), "release_kmh": speed, "release_mph": round(speed * 0.621371, 1)}
+    job.update(speed_type="MANUAL", speed_method="manual", message=None,
+               manual_speed_at=datetime.now(timezone.utc).isoformat())
+    _save_job(job)
+    return {"success": True, "key": key, "speed_kmh": speed, "speed_type": "MANUAL"}
 
 
 @router.get("/file")
