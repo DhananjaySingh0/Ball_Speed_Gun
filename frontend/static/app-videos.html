@@ -190,7 +190,6 @@
 <main class="wrap">
 
   <section id="content">
-    <div class="stats" id="stats"></div>
     <div class="tools">
       <input type="search" id="search" placeholder="Search by player name, number, city or zone">
       <button type="button" id="refresh">Refresh</button>
@@ -278,44 +277,6 @@
     if (v.uploaded_at) info.append(el('div', 'muted', new Date(v.uploaded_at).toLocaleString()));
     row.append(info);
     return row;
-  }
-
-  function renderTopPlayers(players) {
-    const ranked = players.map(player => {
-      const best = player.videos
-        .filter(v => typeof v.speed_kmh === 'number')
-        .sort((a, b) => b.speed_kmh - a.speed_kmh)[0];
-      return best ? { player, best } : null;
-    }).filter(Boolean).sort((a, b) => b.best.speed_kmh - a.best.speed_kmh).slice(0, 20);
-
-    const stats = $('stats');
-    stats.replaceChildren(...ranked.map((item, index) => {
-      const rank = index + 1;
-      const card = el('div', 'top-player rank-' + rank);
-      const badge = el('div', 'rank-badge', '#' + rank);
-      const video = item.best.output_url || item.best.input_url ? el('video') : el('div', 'novideo', 'No video');
-      if (video.tagName === 'VIDEO') {
-        video.controls = true;
-        video.playsInline = true;
-        video.preload = rank <= 3 ? 'auto' : 'metadata';
-        video.muted = true;        // browsers allow autoplay only when muted
-        video.autoplay = rank <= 3;   // only the podium autoplays; the rest start on click
-        video.loop = true;
-        video.src = item.best.output_url || item.best.input_url;
-        if (rank <= 3) video.play().catch(() => {});   // autoplay blocked: the controls still work
-      }
-      const details = el('div');
-      details.append(el('b', '', item.player.name || ('Player ' + item.player.player_id)));
-      const location = [item.player.zone ? item.player.zone + ' zone' : '', item.player.city].filter(Boolean).join(' • ');
-      const meta = el('div', 'player-meta');
-      meta.append(el('small', '', 'Player ID: ' + item.player.player_id));
-      meta.append(el('div', 'top-speed', item.best.speed_kmh.toFixed(1) + ' km/h'));
-      details.append(meta);
-      details.append(el('small', '', location || 'Player profile'));
-      if (item.player.venue) { const venue = el('small', 'venue', item.player.venue); venue.title = item.player.venue; details.append(venue); }
-      card.append(video, badge, details);
-      return card;
-    }));
   }
 
   // How many of a player's videos came in, are still being worked on, failed, got a speed, or finished without one.
@@ -537,7 +498,6 @@
     } else if (zoneChoice) {
       rankingPlayers = zones.get(zoneChoice) ? [...zones.get(zoneChoice).values()].flat() : players;
     }
-    renderTopPlayers(rankingPlayers);
   }
 
   async function load() {
