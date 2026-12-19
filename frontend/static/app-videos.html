@@ -566,15 +566,15 @@
       banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
       const playerBox = el('div', 'playerlist');
       playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
-      const colHead = el('div', 'colhead rowgrid' + (cityChoice ? '' : ' hasloc'));
-      ['Sl.no', 'Player ID', 'Player name', ...(cityChoice ? [] : ['Location']), 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
+      const colHead = el('div', 'colhead rowgrid hasloc');
+      ['Sl.no', 'Player ID', 'Player name', 'Location', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
       playerBox.append(colHead);
       cityPlayers.forEach((p, index) => playerBox.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city
         p.name || 'Player',
         '',
         byBall(p.videos), false,    // its videos load only when the admin opens the player
-        { id: p.player_id, venue: p.venue, location: cityChoice ? undefined : (p.venue || '\u2014') })));
+        { id: p.player_id, venue: p.venue, location: p.venue || '\u2014' })));
       box.append(banner, playerBox);
       list.append(box);
     } else if (cityNames.length) {
