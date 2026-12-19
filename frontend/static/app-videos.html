@@ -318,7 +318,7 @@
     if (v.player_id !== null && (v.speed_type === 'MANUAL' || (!hasSpeed && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)))) {
       const form = el('form', 'manual');
       const input = el('input');
-      input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '200';
+      input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '160';
       input.placeholder = 'Speed km/h'; input.required = true; input.setAttribute('aria-label', 'Speed in km/h');
       const save = el('button', '', v.speed_type === 'MANUAL' ? 'Change' : 'Save speed');
       save.type = 'submit';

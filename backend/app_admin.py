@@ -11,6 +11,7 @@ Password: env APP_ADMIN_PASSWORD. The section is disabled while it is empty.
 import glob
 import hashlib
 import hmac
+import asyncio
 import json
 import os
 import re
@@ -212,6 +213,31 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
     }
 
 
+def _send_to_site(request_id: str, speed: float) -> Optional[str]:
+    """Gives a typed speed to the WPL website (api/trialapp ?a=manual_speed), which saves it for the ranking and report card.
+
+    Needs WPL_SITE_API_URL (e.g. https://example.com/api/trialapp/) and WPL_SITE_APP_KEY (the app_key of wpl2-secrets/app.php).
+    Returns a plain-words problem, or None when the website saved the speed.
+    """
+    base = os.getenv("WPL_SITE_API_URL", "").strip()
+    app_key = os.getenv("WPL_SITE_APP_KEY", "").strip()
+    if not base or not app_key:
+        return "The website is not connected: set WPL_SITE_API_URL and WPL_SITE_APP_KEY on the server."
+    data = urllib.parse.urlencode({"request_id": request_id, "speed_kmph": speed}).encode()
+    req = urllib.request.Request(base.rstrip("/") + "/?a=manual_speed", data=data, headers={"X-App-Key": app_key})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            return None if 200 <= response.status < 300 else "The website did not take the speed."
+    except urllib.error.HTTPError as exc:
+        try:
+            message = json.loads(exc.read().decode()).get("message")
+        except Exception:
+            message = None
+        return f"The website said: {message}" if message else f"The website did not take the speed (error {exc.code})."
+    except Exception:
+        return "The website could not be reached. Try again in a moment."
+
+
 @router.post("/manual-speed")
 async def manual_speed(request: Request):
     """Types in the speed of a ball whose speed the system could not read (no password, like the list)."""
@@ -221,8 +247,8 @@ async def manual_speed(request: Request):
         speed = round(float(body.get("speed_kmh")), 1)
     except (ValueError, TypeError, AttributeError):
         return _error(400, "Send the video key and a speed in km/h.")
-    if not 30 <= speed <= 200:
-        return _error(400, "The speed must be between 30 and 200 km/h.")
+    if not 30 <= speed <= 160:
+        return _error(400, "The speed must be between 30 and 160 km/h.")
     job = _load_job(key) if re.fullmatch(r"[a-f0-9]{32}", key) else None
     if not job:
         return _error(404, "Video not found.")
@@ -230,6 +256,10 @@ async def manual_speed(request: Request):
         return _error(409, "This video is not finished yet, so a speed cannot be entered.")
     if (job.get("speed") or {}).get("release_kmh") and job.get("speed_type") != "MANUAL":
         return _error(409, "This video already has a speed read by the system.")
+    # The ranking lives on the WPL website: send it the speed first, and save here only when it took it.
+    problem = await asyncio.to_thread(_send_to_site, key, speed)
+    if problem:
+        return _error(502, problem)
     job["speed"] = {**(job.get("speed") or {}), "release_kmh": speed, "release_mph": round(speed * 0.621371, 1)}
     job.update(speed_type="MANUAL", speed_method="manual", message=None,
                manual_speed_at=datetime.now(timezone.utc).isoformat())
