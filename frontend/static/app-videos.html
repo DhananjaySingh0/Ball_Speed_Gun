@@ -105,6 +105,7 @@
   .top-player.rank-1 { order:2; }
   .top-player.rank-2 { order:1; }
   .top-player.rank-3 { order:3; }
+  .top-player:not(.rank-1):not(.rank-2):not(.rank-3) { order:4; }
   .top-player.rank-1 { min-height:0; background:linear-gradient(180deg,#f5c43b,#fff5d8); border-color:#e3a914; }
   .top-player.rank-3 { background:linear-gradient(180deg,#bd6f2e,#fff0df); border-color:#b96929; }
   .top-player .rank { position:absolute; top:18px; right:16px; border:2px solid rgba(255,255,255,.85); border-radius:24px; padding:7px 15px; color:#17294b; background:rgba(255,255,255,.75); font-size:16px; font-weight:800; }
@@ -279,7 +280,7 @@
         .filter(v => typeof v.speed_kmh === 'number')
         .sort((a, b) => b.speed_kmh - a.speed_kmh)[0];
       return best ? { player, best } : null;
-    }).filter(Boolean).sort((a, b) => b.best.speed_kmh - a.best.speed_kmh).slice(0, 3);
+    }).filter(Boolean).sort((a, b) => b.best.speed_kmh - a.best.speed_kmh).slice(0, 20);
 
     const stats = $('stats');
     stats.replaceChildren(...ranked.map((item, index) => {
@@ -290,12 +291,12 @@
       if (video.tagName === 'VIDEO') {
         video.controls = true;
         video.playsInline = true;
-        video.preload = 'auto';
+        video.preload = rank <= 3 ? 'auto' : 'metadata';
         video.muted = true;        // browsers allow autoplay only when muted
-        video.autoplay = true;
+        video.autoplay = rank <= 3;   // only the podium autoplays; the rest start on click
         video.loop = true;
         video.src = item.best.output_url || item.best.input_url;
-        video.play().catch(() => {});   // autoplay blocked: the controls still work
+        if (rank <= 3) video.play().catch(() => {});   // autoplay blocked: the controls still work
       }
       const details = el('div');
       details.append(el('b', '', item.player.name || ('Player ' + item.player.player_id)));
