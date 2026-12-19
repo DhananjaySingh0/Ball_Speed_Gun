@@ -497,7 +497,7 @@
     });
     $('cities').replaceChildren();
 
-    const chosen = cityChoice ? [cityChoice, cities.get(cityChoice)] : null;
+    const chosen = cityChoice ? [cityChoice, cities.get(cityChoice)] : (players.length ? ['All cities', players] : null);   // All cities lists every player
     if (chosen) {
       const [city, cityPlayers] = chosen;
       const zoneText = [...new Set(cityPlayers.map(p => tidy(p.zone)).filter(Boolean))].join(', ');
@@ -508,7 +508,7 @@
       who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', (zoneText ? zoneText + ' zone \u2022 ' : '') + plural(cityPlayers.length, 'player', 'players')));
       banner.append(who, tallyEl(cityPlayers.flatMap(p => p.videos.map(v => ({ ...v, player_id: p.player_id }))), ['Speed read', 'Pending', 'Processing'], 'player'));   // total, plus the problem counts when there are any
       const playerBox = el('div', 'playerlist');
-      playerBox.append(el('div', 'plabel', 'Players in ' + city + ' (' + cityPlayers.length + ')'));
+      playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
       const colHead = el('div', 'colhead rowgrid');
       ['Sl.no', 'Player ID', 'Player name', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
       playerBox.append(colHead);
@@ -517,7 +517,7 @@
         p.name || 'Player',
         '',
         byBall(p.videos), false,    // its videos load only when the admin opens the player
-        { id: p.player_id, venue: p.venue })));
+        { id: p.player_id, venue: cityChoice ? p.venue : [tidy(p.city), p.venue].filter(Boolean).join(' \u2022 ') })));
       box.append(banner, playerBox);
       list.append(box);
     } else if (cityNames.length) {
