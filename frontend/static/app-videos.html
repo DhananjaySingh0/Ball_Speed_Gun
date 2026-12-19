@@ -547,7 +547,7 @@
         el('strong', '', String(cityPlayers.length)),
         el('span', '', plural(videos.length, 'video', 'videos')),
         el('span', failed ? 'failed' : '', failed + ' failed'),
-        el('span', notRead ? 'failed' : '', 'Speed not read ' + notRead));
+        el('span', '', 'Speed not read ' + notRead));
       tile.title = plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(videos.length, 'video', 'videos') + ' \u2022 ' + failed + ' failed \u2022 ' + notRead + ' speed not read';
       tile.onclick = () => { cityChoice = city; render(); };
       zonesBox.append(tile);
