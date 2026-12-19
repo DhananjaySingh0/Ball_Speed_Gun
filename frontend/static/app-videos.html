@@ -91,8 +91,10 @@
   .head.rowgrid .num.ok { color:var(--green); border:2px solid var(--green); background:none; }
   .head.rowgrid .num.wait { color:#9a6a00; border:2px solid #e3a914; background:#fff6dc; }
   .head.rowgrid .nr { justify-self:center; display:flex; flex-direction:column; align-items:center; gap:3px; }
-  .head.rowgrid .nr small { font-size:11px; font-weight:700; color:#c0392b; text-align:center; }
+  .head.rowgrid .nr small { font-size:11px; font-weight:700; color:#c0392b; text-align:center; overflow-wrap:anywhere; }
   .head.rowgrid .nr.ok small { color:var(--green); }
+  .head.rowgrid .nr.wait small { color:#9a6a00; }
+  .head.rowgrid .nr.plain small { color:var(--muted); }
   .head.rowgrid .num.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; }
   .rowgrid > * { min-width:0; }
   .head.rowgrid .who b, .head.rowgrid .who span { overflow-wrap:anywhere; }
@@ -393,25 +395,30 @@
       const s = summary(videos);
       const n = label => s.find(x => x[0] === label)[1];
       const num = (value, kind) => el('span', 'num' + (value && kind ? ' ' + kind : (value ? '' : ' zero')), String(value));
-      // A count with the balls under it (B1, B2): speed read, or speed not read
-      const withBalls = (vs, count, kind, wantSpeed) => {
-        const cell = el('span', 'nr' + (kind === 'ok' ? ' ok' : ''));
-        cell.append(num(count, kind));
-        if (count) {
-          const open = v => ['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status);
-          const names = byBall(vs.filter(v => !open(v) && v.status !== 'FAILED' && (typeof v.speed_kmh === 'number') === wantSpeed))
-            .map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ');
-          cell.append(el('small', '', names));
-        }
+      // A count with its balls under it (B1, B2, B3), the same in every column
+      const open = v => ['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status);
+      const hasSpeed = v => typeof v.speed_kmh === 'number';
+      const tests = {
+        all: () => true,
+        read: v => !open(v) && v.status !== 'FAILED' && hasSpeed(v),
+        wait: open,
+        failed: v => v.status === 'FAILED',
+        notread: v => !open(v) && v.status !== 'FAILED' && !hasSpeed(v),
+      };
+      const withBalls = (vs, kind, test) => {
+        const mine = byBall(vs.filter(tests[test]));
+        const cell = el('span', 'nr ' + (kind || 'plain'));
+        cell.append(num(mine.length, kind));
+        if (mine.length) cell.append(el('small', '', mine.map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ')));
         return cell;
       };
-      const notRead = (vs, count) => withBalls(vs, count, 'bad', false);
       const name = el('div', 'who');
       name.append(el('b', '', title));
       if (cols.venue) name.append(el('span', '', cols.venue));
       head.classList.add('rowgrid');
       head.append(el('span', 'sno', avatar), el('span', 'pid', cols.id), name,
-        num(videos.length, ''), withBalls(videos, n('Speed read'), 'ok', true), num(n('Pending') + n('Processing'), 'wait'), num(n('Failed'), 'bad'), notRead(videos, n('Speed not read')));
+        withBalls(videos, '', 'all'), withBalls(videos, 'ok', 'read'), withBalls(videos, 'wait', 'wait'),
+        withBalls(videos, 'bad', 'failed'), withBalls(videos, 'bad', 'notread'));
     } else {
       const who = el('div', 'who');
       who.append(el('b', '', title), el('span', '', subtitle));
