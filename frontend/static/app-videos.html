@@ -314,13 +314,13 @@
     const typeWords = { MEASURED: 'Measured', ESTIMATED: 'Estimated', MANUAL: 'Entered by hand' };
     if (hasSpeed && typeWords[v.speed_type]) badges.append(el('span', 'badge', typeWords[v.speed_type]));
     info.append(speed, badges);
-    // A finished ball with no speed (or one typed by hand): type it here, it is saved on the website (ranking and report card follow)
-    if (v.player_id && v.ball && (v.speed_type === 'MANUAL' || (!hasSpeed && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)))) {
+    // Any finished ball: type its speed here (no speed read, or a wrong one to correct), it is saved on the website (ranking and report card follow)
+    if (v.player_id && v.ball && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)) {
       const form = el('form', 'manual');
       const input = el('input');
       input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '160';
-      input.placeholder = 'Speed km/h'; input.required = true; input.setAttribute('aria-label', 'Speed in km/h');
-      const save = el('button', '', v.speed_type === 'MANUAL' ? 'Change' : 'Save speed');
+      input.placeholder = 'Speed km/h'; input.required = true; if (hasSpeed) input.value = v.speed_kmh.toFixed(1); input.setAttribute('aria-label', 'Speed in km/h');
+      const save = el('button', '', hasSpeed ? 'Change speed' : 'Save speed');
       save.type = 'submit';
       const note = el('div', 'muted');
       form.append(input, save);
@@ -338,7 +338,7 @@
       };
       info.append(form, note);
     }
-    if (v.placeholder) info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
+    if (v.placeholder && v.speed_type !== 'MANUAL') info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
     if (v.message && !v.placeholder) info.append(el('div', 'muted', PlainText.speedNote(v.message)));
     if (v.uploaded_at) info.append(el('div', 'muted', new Date(v.uploaded_at).toLocaleString()));
     row.append(info);
