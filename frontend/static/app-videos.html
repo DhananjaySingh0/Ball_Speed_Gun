@@ -530,6 +530,7 @@
     [['', 'All cities', players], ...cityNames.map(c => [c, c, cities.get(c)])].forEach(([city, label, cityPlayers]) => {
       const videos = all(cityPlayers);
       const failed = failedIn(cityPlayers);
+      const notRead = summary(videos).find(x => x[0] === 'Speed not read')[1];     // finished videos with no speed
       const tile = el('button', 'zone-tile');
       tile.type = 'button';
       tile.setAttribute('aria-pressed', String(city === cityChoice));
@@ -537,8 +538,9 @@
         el('b', '', label),
         el('strong', '', String(cityPlayers.length)),
         el('span', '', plural(videos.length, 'video', 'videos')),
-        el('span', failed ? 'failed' : '', failed + ' failed'));
-      tile.title = plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(videos.length, 'video', 'videos') + ' \u2022 ' + failed + ' failed';
+        el('span', failed ? 'failed' : '', failed + ' failed'),
+        el('span', notRead ? 'failed' : '', 'Speed not read ' + notRead));
+      tile.title = plural(cityPlayers.length, 'player', 'players') + ' \u2022 ' + plural(videos.length, 'video', 'videos') + ' \u2022 ' + failed + ' failed \u2022 ' + notRead + ' speed not read';
       tile.onclick = () => { cityChoice = city; render(); };
       zonesBox.append(tile);
     });
