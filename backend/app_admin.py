@@ -2,6 +2,7 @@
 "App Videos" section of the website: every video sent by the mobile app, grouped by player.
 
     GET /api/app/admin/videos                      header X-Admin-Password
+    POST /api/app/admin/manual-speed               header X-Admin-Password, JSON {"key": "...", "speed_kmh": 112.5}
     GET /api/app/admin/file?key=..&kind=..&exp=..&sig=..   signed link used by the video player
 
 Password: env APP_ADMIN_PASSWORD. The section is disabled while it is empty.
@@ -25,10 +26,10 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 try:
-    from .app_api import JOBS_DIR, VIDEO_TYPES, _output_dir
+    from .app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
     from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 except ImportError:
-    from app_api import JOBS_DIR, VIDEO_TYPES, _output_dir
+    from app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
     from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
 LINK_LIFETIME_SEC = 6 * 3600
@@ -209,6 +210,36 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
         "players": list(players.values()),
         "legacy": [public(v) for v in sorted(_legacy_videos(), key=newest, reverse=True)],
     }
+
+
+@router.post("/manual-speed")
+async def manual_speed(request: Request, x_admin_password: Optional[str] = Header(None)):
+    """Types in the speed of a ball whose speed the system could not read. Needs the admin password."""
+    expected = os.getenv("APP_ADMIN_PASSWORD", "")
+    if not expected:
+        return _error(503, "Set APP_ADMIN_PASSWORD on the server to enter speeds by hand.")
+    if not x_admin_password or not hmac.compare_digest(x_admin_password.encode(), expected.encode()):
+        return _error(401, "Wrong admin password.")
+    try:
+        body = await request.json()
+        key = str(body.get("key", ""))
+        speed = round(float(body.get("speed_kmh")), 1)
+    except (ValueError, TypeError, AttributeError):
+        return _error(400, "Send the video key and a speed in km/h.")
+    if not 30 <= speed <= 200:
+        return _error(400, "The speed must be between 30 and 200 km/h.")
+    job = _load_job(key) if re.fullmatch(r"[a-f0-9]{32}", key) else None
+    if not job:
+        return _error(404, "Video not found.")
+    if job.get("status") in ("PROCESSING", "QUEUED", "PENDING", "FAILED"):
+        return _error(409, "This video is not finished yet, so a speed cannot be entered.")
+    if (job.get("speed") or {}).get("release_kmh") and job.get("speed_type") != "MANUAL":
+        return _error(409, "This video already has a speed read by the system.")
+    job["speed"] = {**(job.get("speed") or {}), "release_kmh": speed, "release_mph": round(speed * 0.621371, 1)}
+    job.update(speed_type="MANUAL", speed_method="manual", message=None,
+               manual_speed_at=datetime.now(timezone.utc).isoformat())
+    _save_job(job)
+    return {"success": True, "key": key, "speed_kmh": speed, "speed_type": "MANUAL"}
 
 
 @router.get("/file")
