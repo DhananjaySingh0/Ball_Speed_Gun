@@ -181,13 +181,8 @@
 </header>
 
 <main class="wrap">
-  <form class="login" id="login">
-    <b>Enter password</b>
-    <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
-    <button type="submit">Show videos</button>
-  </form>
 
-  <section id="content" hidden>
+  <section id="content">
     <div class="stats" id="stats"></div>
     <div class="tools">
       <input type="search" id="search" placeholder="Search by player name, number, city or zone">
@@ -548,13 +543,11 @@
         if (response.status === 401) {
           try { sessionStorage.removeItem('appAdminPassword'); } catch (e) {}
           $('content').hidden = true;
-          $('login').hidden = false;
         }
         throw new Error(PlainText.problem(body.message, 'We could not load the videos. Please try again.'));
       }
       data = body;
       try { sessionStorage.setItem('appAdminPassword', password); } catch (e) {}
-      $('login').hidden = true;
       $('content').hidden = false;
       render();
     } catch (error) {
@@ -564,7 +557,6 @@
     }
   }
 
-  $('login').addEventListener('submit', e => { e.preventDefault(); password = $('password').value.trim(); load(); });
   $('refresh').addEventListener('click', load);
   document.querySelectorAll('#datebar .chip').forEach(chip => chip.addEventListener('click', () => {
     dayChoice = { '': '', today: dayOffset(0), yesterday: dayOffset(-1) }[chip.dataset.day];
@@ -573,7 +565,7 @@
   }));
   $('dayPick').addEventListener('change', e => { dayChoice = e.target.value; cityChoice = ''; data && render(); });
   $('search').addEventListener('input', () => data && render());
-  if (password) load();
+  load();
 })();
 </script>
 </body>

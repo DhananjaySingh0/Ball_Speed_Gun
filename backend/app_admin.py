@@ -26,10 +26,10 @@ from fastapi.responses import FileResponse, JSONResponse
 
 try:
     from .app_api import JOBS_DIR, VIDEO_TYPES, _output_dir
-    from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR
+    from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 except ImportError:
     from app_api import JOBS_DIR, VIDEO_TYPES, _output_dir
-    from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR
+    from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
 LINK_LIFETIME_SEC = 6 * 3600
 PLACEHOLDER_MARKS = ("Tier 3 Calibrated Delivery Stride Speed",)
@@ -115,6 +115,14 @@ def _legacy_output(stem: str) -> str:
     return converted if os.path.isfile(converted) else os.path.join(LEGACY_RESULTS_DIR, f"{stem}_final.mp4")
 
 
+def _local(path: Optional[str]) -> Optional[str]:
+    """Jobs made in Docker store /app/storage/... paths; on another machine the same file is under STORAGE_DIR."""
+    prefix = "/app/storage/"
+    if path and not os.path.exists(path) and path.startswith(prefix):
+        return os.path.join(STORAGE_DIR, path[len(prefix):])
+    return path
+
+
 def _app_videos() -> List[Dict[str, Any]]:
     videos = []
     for path in glob.glob(os.path.join(JOBS_DIR, "*.json")):
@@ -141,7 +149,7 @@ def _app_videos() -> List[Dict[str, Any]]:
             "speed_type": job.get("speed_type"),
             "placeholder": report.get("placeholder", False),
             "message": job.get("message"),
-            "files": {"input": job.get("input_path"), "output": job.get("output_path")},
+            "files": {"input": _local(job.get("input_path")), "output": _local(job.get("output_path"))},
         })
     return videos
 
@@ -169,21 +177,9 @@ def _legacy_videos() -> List[Dict[str, Any]]:
 
 @router.get("/videos")
 def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)):
-    password = os.getenv("APP_ADMIN_PASSWORD", "")
-    if not password:
-        return _error(503, "App Videos is not configured on the server.")
-    client = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (
-        request.client.host if request.client else "")
+    # Password check removed (local use). Links are still signed with a key.
+    password = os.getenv("APP_ADMIN_PASSWORD", "") or "local-no-password"
     now = time.time()
-    with _lock:
-        recent = [t for t in _failures.get(client, []) if now - t < 600]
-        _failures[client] = recent
-    if len(recent) >= 10:
-        return _error(429, "Too many wrong passwords. Try again in 10 minutes.")
-    if not x_admin_password or not hmac.compare_digest(x_admin_password.encode(), password.encode()):
-        with _lock:
-            _failures[client].append(now)
-        return _error(401, "Wrong password.")
 
     exp = int(now) + LINK_LIFETIME_SEC
 
@@ -217,8 +213,8 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
 
 @router.get("/file")
 def video_file(key: str, kind: str, exp: int, sig: str):
-    password = os.getenv("APP_ADMIN_PASSWORD", "")
-    if not password or kind not in ("input", "output") or exp < time.time() \
+    password = os.getenv("APP_ADMIN_PASSWORD", "") or "local-no-password"
+    if kind not in ("input", "output") or exp < time.time() \
             or not hmac.compare_digest(_sign(password, key, kind, exp), sig):
         return _error(403, "This video link is invalid or has expired.")
     path = None
