@@ -102,10 +102,6 @@
   .more { display:block; margin:0 auto 16px; background:var(--card2); color:var(--accent); border-color:var(--line); }
   .stat, .player, .login, header { box-shadow:0 1px 3px rgba(20,33,58,.07); }
   .top-player { position:relative; min-height:0; background:linear-gradient(180deg,#dce7f5,#fff); border:3px solid #9aabc2; border-radius:24px; padding:10px 10px 16px; display:flex; flex-direction:column; align-items:center; text-align:center; overflow:hidden; box-shadow:0 8px 20px rgba(20,33,58,.12); }
-  .top-player.rank-1 { order:2; }
-  .top-player.rank-2 { order:1; }
-  .top-player.rank-3 { order:3; }
-  .top-player:not(.rank-1):not(.rank-2):not(.rank-3) { order:4; }
   .top-player.rank-1 { min-height:0; background:linear-gradient(180deg,#f5c43b,#fff5d8); border-color:#e3a914; }
   .top-player.rank-3 { background:linear-gradient(180deg,#bd6f2e,#fff0df); border-color:#b96929; }
   .top-player .rank { position:absolute; top:18px; right:16px; border:2px solid rgba(255,255,255,.85); border-radius:24px; padding:7px 15px; color:#17294b; background:rgba(255,255,255,.75); font-size:16px; font-weight:800; }
@@ -128,6 +124,16 @@
   .top-player .player-meta .top-speed { margin-top:0; font-size:30px; line-height:1.1; color:var(--pink); }
   .top-player .top-speed { margin-top:8px; color:#17294b; font-size:25px; font-weight:900; }
   .top-player video, .top-player .novideo { width:100%; height:auto; margin-top:0; aspect-ratio:4/5; border-radius:16px; object-fit:cover; background:#111; box-shadow:0 4px 12px rgba(0,0,0,.18); }
+  /* Wide screens: 10 cards a row, so the top 20 fit in 2 rows (ranks 1-10, then 11-20) */
+  @media (min-width:1101px) {
+    .stats { grid-template-columns:repeat(10, minmax(0,1fr)); gap:10px; }
+    .top-player { padding:6px 6px 10px; border-radius:16px; border-width:2px; }
+    .top-player video, .top-player .novideo { border-radius:11px; }
+    .top-player .rank-badge { top:10px; right:10px; min-width:0; padding:3px 8px; font-size:12px; }
+    .top-player b { margin-top:8px; font-size:13px; }
+    .top-player small { font-size:11px; margin-top:4px; }
+    .top-player .player-meta .top-speed { font-size:17px; }
+  }
   @media (max-width:900px) {
     .stats { grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
     .top-player { min-height:0; padding:8px 8px 14px; border-radius:20px; }
