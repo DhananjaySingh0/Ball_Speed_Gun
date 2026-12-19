@@ -379,13 +379,6 @@
         : label === 'Speed read' ? videos.filter(v => !open(v) && v.status !== 'FAILED' && hasSpeed(v)) : [];
       const names = byBall(badBalls).map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ');
       chip.append(el('b', '', names || String(n)));
-      // On a city or zone banner, "Speed not read 5" is followed by which player's ball it was: "19976 B2, 3728 B1"
-      if (showBalls === 'player' && label === 'Speed not read' && n) {
-        const open2 = v => ['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status);
-        const list = byBall(videos.filter(v => !open2(v) && v.status !== 'FAILED' && typeof v.speed_kmh !== 'number'))
-          .map(v => (v.player_id ? v.player_id + ' ' : '') + (v.ball ? 'B' + v.ball : 'Ball')).join(', ');
-        chip.append(el('span', '', ' \u2022 ' + list));
-      }
       tally.append(chip);
     });
     return tally;
@@ -552,7 +545,7 @@
       const banner = el('div', 'cityhead');
       const who = el('div', 'who');
       who.append(el('small', 'kind', 'City'), el('b', '', city), el('span', '', (zoneText ? zoneText + ' zone \u2022 ' : '') + plural(cityPlayers.length, 'player', 'players')));
-      banner.append(who, tallyEl(cityPlayers.flatMap(p => p.videos.map(v => ({ ...v, player_id: p.player_id }))), ['Speed read', 'Pending', 'Processing'], 'player'));   // total, plus the problem counts when there are any
+      banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
       const playerBox = el('div', 'playerlist');
       playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
       const colHead = el('div', 'colhead rowgrid');
