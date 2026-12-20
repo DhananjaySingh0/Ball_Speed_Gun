@@ -274,10 +274,6 @@
   // The WPL staff site (staff/app_videos.php) loads this very page and sets window.APP_VIDEOS before it runs:
   //   dataUrl (where the list comes from, no admin password then), saveSpeed(video, speed) and deleteVideo(video) -> fetch Response, noDelete.
   const CFG = window.APP_VIDEOS || {};
-  // One App Videos page for everyone: the WPL staff site's. Opened on its own, this page sends you there (the staff site loads this very page
-  // inside its own and sets window.APP_VIDEOS first, so it does not redirect there). Add ?standalone=1 to keep using this page by itself.
-  const STAFF_PAGE = 'https://wplspeedqueen.com/staff/app_videos.php';
-  if (!window.APP_VIDEOS && !/[?&]standalone=1/.test(location.search)) { location.replace(STAFF_PAGE); return; }
   let password = '';
   let data = null;
   const openState = {};
