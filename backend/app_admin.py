@@ -242,6 +242,7 @@ async def manual_speed(request: Request):
         body = await request.json()
         key = str(body.get("key", ""))
         speed = round(float(body.get("speed_kmh")), 1)
+        save_site = body.get("save_site", True) is not False   # the WPL staff site passes false: it has saved the speed itself
     except (ValueError, TypeError, AttributeError):
         return _error(400, "Send the video and a speed in km/h.")
     if not 30 <= speed <= 160:
@@ -251,10 +252,11 @@ async def manual_speed(request: Request):
         return _error(404, "Video not found.")
     if job.get("status") in ("PROCESSING", "QUEUED", "PENDING", "FAILED"):
         return _error(409, "This video is not finished yet, so a speed cannot be entered.")
-    try:
-        await asyncio.to_thread(wpl_site.save_speed, job.get("player_id", ""), int(job.get("ball") or 0), speed)
-    except wpl_site.SiteError as exc:
-        return _error(502, str(exc))
+    if save_site:
+        try:
+            await asyncio.to_thread(wpl_site.save_speed, job.get("player_id", ""), int(job.get("ball") or 0), speed)
+        except wpl_site.SiteError as exc:
+            return _error(502, str(exc))
     try:                       # the output video, JSON and Excel show the typed speed, not "not measured"
         await asyncio.to_thread(_render_manual, job, speed)
     except Exception:
