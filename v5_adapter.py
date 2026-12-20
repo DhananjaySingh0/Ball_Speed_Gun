@@ -362,6 +362,7 @@ def run_v5_pipeline(
     video_postprocessor: Optional[Callable[[str], str]] = None,
     speed_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     output_stem: Optional[str] = None,
+    processed_at_override: Optional[str] = None,
     **_unused: Any,
 ) -> Dict[str, Any]:
     """Read the radar gun, put its number on the video, and write the JSON and Excel reports."""
@@ -383,6 +384,13 @@ def run_v5_pipeline(
 
     # one time for this delivery: on the screen, on the video card and in the report
     processed_at = datetime.now(timezone.utc)
+    if processed_at_override:      # a video made again with a typed speed keeps the date and time of the first run
+        try:
+            processed_at = datetime.fromisoformat(str(processed_at_override).replace("Z", "+00:00"))
+            if processed_at.tzinfo is None:
+                processed_at = processed_at.replace(tzinfo=timezone.utc)
+        except ValueError:
+            processed_at = datetime.now(timezone.utc)
     if speed_callback is not None:   # the speed is known now; the video and reports below take longer
         speed_callback({
             "partial": True,
@@ -416,6 +424,8 @@ def run_v5_pipeline(
                 )
             final_video = os.path.join(output_dir, f"{stem}.mp4")
             frame = radar.get("frame_index")          # show the speed from the frame where the gun was read
+            if frame is None and radar.get("source") == "manual":
+                frame = 0                              # a typed speed has no gun frame: show it from the first frame, not only on the closing frame
             generate_final_video(
                 input_video_path=normalized or video_path,
                 output_video_path=final_video,

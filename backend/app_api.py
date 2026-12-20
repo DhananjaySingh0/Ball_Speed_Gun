@@ -173,7 +173,7 @@ def _make_url_builder(request_id: str):
 
 
 def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: str, output_stem: Optional[str] = None,
-                  radar_speed: Optional[float] = None) -> Dict[str, Any]:
+                  radar_speed: Optional[float] = None, processed_at: Optional[str] = None) -> Dict[str, Any]:
     return v5_adapter.run_v5_pipeline(
         video_path=video_path,
         output_dir=output_dir,
@@ -185,6 +185,7 @@ def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: 
         video_postprocessor=_to_h264,
         output_stem=output_stem,
         radar_speed=radar_speed,
+        processed_at_override=processed_at,
     )
 
 

@@ -249,7 +249,15 @@ def _render_manual(job: Dict[str, Any], speed: float) -> None:
     # same file names as the video made at upload, so the new files replace the old ones
     named = job.get("output_path") or (job["input_path"] if job.get("flat_output") else "")
     stem = os.path.splitext(os.path.basename(named))[0] or None
-    res = _run_pipeline(job["input_path"], _output_dir(job), job["player_id"], job["request_id"], stem, speed)
+    first_run = None            # the date and time on the video made at upload stay on the new one
+    old_report = (job.get("artifact_paths") or {}).get("json_report")
+    if old_report and os.path.isfile(old_report):
+        try:
+            with open(old_report, "r", encoding="utf-8") as f:
+                first_run = json.load(f).get("processed_at")
+        except (OSError, ValueError):
+            first_run = None
+    res = _run_pipeline(job["input_path"], _output_dir(job), job["player_id"], job["request_id"], stem, speed, first_run)
     video = res.get("final_video")
     if video and os.path.isfile(video):
         job["output_path"] = video
