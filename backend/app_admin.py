@@ -136,7 +136,8 @@ def _app_videos() -> List[Dict[str, Any]]:
             continue
         request_id = job.get("request_id", "")
         player_id = job.get("player_id", "")
-        reports = glob.glob(os.path.join(_output_dir(job), "*_report.json"))
+        own = os.path.splitext(os.path.basename(job.get("input_path") or ""))[0] if job.get("flat_output") else "*"
+        reports = glob.glob(os.path.join(_output_dir(job), f"{own}_report.json"))
         if not reports and not job.get("ball"):      # finished before the new layout
             reports = glob.glob(os.path.join(LEGACY_RESULTS_DIR, player_id, request_id, "*_report.json"))
         report = _read_report(reports[0]) if reports else {}

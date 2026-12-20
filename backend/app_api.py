@@ -172,7 +172,7 @@ def _make_url_builder(request_id: str):
     return _build
 
 
-def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: str) -> Dict[str, Any]:
+def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: str, output_stem: Optional[str] = None) -> Dict[str, Any]:
     return v5_adapter.run_v5_pipeline(
         video_path=video_path,
         output_dir=output_dir,
@@ -182,11 +182,15 @@ def _run_pipeline(video_path: str, output_dir: str, player_id: str, request_id: 
         generate_excel=True,
         url_builder=_make_url_builder(request_id),
         video_postprocessor=_to_h264,
+        output_stem=output_stem,
     )
 
 
 def _output_dir(job: Dict[str, Any]) -> str:
-    """Result folder of a job. Jobs created before ball numbering use the request_id."""
+    """Result folder of a job. New jobs write their files straight into the player's folder, named like the
+    input file. Earlier jobs have a ball<N> folder, and jobs before ball numbering use the request_id."""
+    if job.get("flat_output"):
+        return os.path.join(RESULTS_DIR, job.get("player_folder") or job.get("player_id", ""))
     folder = f"ball{job['ball']}" if job.get("ball") else job.get("request_id", "")
     return os.path.join(RESULTS_DIR, job.get("player_folder") or job.get("player_id", ""), folder)
 
@@ -204,7 +208,8 @@ def _process(request_id: str) -> None:
     _save_job(job)
 
     try:
-        res = _run_pipeline(job["input_path"], _output_dir(job), job["player_id"], request_id)
+        stem = os.path.splitext(os.path.basename(job["input_path"]))[0] if job.get("flat_output") else None
+        res = _run_pipeline(job["input_path"], _output_dir(job), job["player_id"], request_id, stem)
 
         final_speed = _number(res.get("release_speed_kmh"))
         output_path = res.get("final_video")
@@ -349,6 +354,7 @@ def analyze(
         "status": "PROCESSING",
         "input_path": input_path,
         "ball": ball,
+        "flat_output": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     start_worker()

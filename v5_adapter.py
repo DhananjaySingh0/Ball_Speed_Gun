@@ -361,6 +361,7 @@ def run_v5_pipeline(
     progress_callback: Optional[Callable[[float, str], None]] = None,
     video_postprocessor: Optional[Callable[[str], str]] = None,
     speed_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+    output_stem: Optional[str] = None,
     **_unused: Any,
 ) -> Dict[str, Any]:
     """Read the radar gun, put its number on the video, and write the JSON and Excel reports."""
@@ -394,7 +395,7 @@ def run_v5_pipeline(
         })
 
     base = os.path.splitext(os.path.basename(video_path))[0]
-    stem = f"Gun_{'NA' if speed is None else f'{speed:.2f}'}_{base}"
+    stem = output_stem or f"Gun_{'NA' if speed is None else f'{speed:.2f}'}_{base}"
     json_path = os.path.join(output_dir, f"{stem}_report.json")
     excel_path = os.path.join(output_dir, f"{stem}_summary.xlsx") if generate_excel else None
     final_video: Optional[str] = None

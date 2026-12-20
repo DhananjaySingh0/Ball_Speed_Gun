@@ -235,8 +235,8 @@ sudo journalctl -u cricket-speed -f
 ### Application Result Logs
 Processed delivery logs are kept in:
 - `storage/logs/`
-- Input videos: `storage/input_video/mobile_app/<player_id>/` and `storage/input_video/website/<player_id>/`
-- Output videos & JSON reports: `storage/output_video/mobile_app/<player_id>/ball<N>/` and `storage/output_video/website/<player_id>/ball<N>/`
+- Input videos: `storage/input_video/<City>/<Player name>_<player_id>/` and `storage/input_video/website/<player_id>/`
+- Output videos & JSON reports: `storage/output_video/<City>/<Player name>_<player_id>/` and `storage/output_video/website/<player_id>/ball<N>/`
 - Videos and results saved before this layout stay in `storage/uploads/`, `storage/input/` and `storage/results/` and are still read.
 
 ---
