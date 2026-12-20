@@ -12,6 +12,7 @@ import glob
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import threading
@@ -27,15 +28,17 @@ from fastapi.responses import FileResponse, JSONResponse
 
 try:
     from . import wpl_site
-    from .app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
+    from .app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _run_pipeline, _save_job
     from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 except ImportError:
     import wpl_site
-    from app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _save_job
+    from app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _run_pipeline, _save_job
     from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
 LINK_LIFETIME_SEC = 6 * 3600
 PLACEHOLDER_MARKS = ("Tier 3 Calibrated Delivery Stride Speed",)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/app/admin", tags=["App Videos"])
 
@@ -215,6 +218,22 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
     }
 
 
+def _render_manual(job: Dict[str, Any], speed: float) -> None:
+    """Makes the job's output video and reports again with the typed speed on the speed panel."""
+    # same file names as the video made at upload, so the new files replace the old ones
+    named = job.get("output_path") or (job["input_path"] if job.get("flat_output") else "")
+    stem = os.path.splitext(os.path.basename(named))[0] or None
+    res = _run_pipeline(job["input_path"], _output_dir(job), job["player_id"], job["request_id"], stem, speed)
+    video = res.get("final_video")
+    if video and os.path.isfile(video):
+        job["output_path"] = video
+    artifacts = dict(job.get("artifact_paths") or {})
+    for kind in ("json_report", "excel_report"):
+        if res.get(kind) and os.path.isfile(res[kind]):
+            artifacts[kind] = res[kind]
+    job["artifact_paths"] = artifacts
+
+
 @router.post("/manual-speed")
 async def manual_speed(request: Request):
     """A speed typed on the App Videos page for a ball whose speed was not read: saved on the WPL website
@@ -236,6 +255,10 @@ async def manual_speed(request: Request):
         await asyncio.to_thread(wpl_site.save_speed, job.get("player_id", ""), int(job.get("ball") or 0), speed)
     except wpl_site.SiteError as exc:
         return _error(502, str(exc))
+    try:                       # the output video, JSON and Excel show the typed speed, not "not measured"
+        await asyncio.to_thread(_render_manual, job, speed)
+    except Exception:
+        logger.exception("Could not make the video with the typed speed for %s", key)
     job["speed"] = {**(job.get("speed") or {}), "release_kmh": speed, "release_mph": round(speed * 0.621371, 1)}
     job.update(speed_type="MANUAL", speed_method="manual", message=None,
                manual_speed_at=datetime.now(timezone.utc).isoformat())
