@@ -182,6 +182,26 @@ def _legacy_videos() -> List[Dict[str, Any]]:
     return videos
 
 
+def _mark_takes(videos: List[Dict[str, Any]]) -> None:
+    """One player's videos: a ball sent again is a retake. The newest take with a speed (read or typed by hand) is the one that
+    counts, the other takes are 'old'; with no speed at all only the newest take counts. Same rule as the WPL staff page, so both
+    pages show the same numbers. Adds take, takes, counted and old to each video that has a ball number."""
+    by_ball: Dict[Any, List[Dict[str, Any]]] = {}
+    for video in sorted(videos, key=lambda v: v.get("uploaded_at") or ""):
+        if video.get("ball"):
+            by_ball.setdefault(video["ball"], []).append(video)
+    for takes in by_ball.values():
+        def has_speed(v: Dict[str, Any]) -> bool:
+            speed = v.get("speed_kmh")
+            return v.get("speed_type") == "MANUAL" or (isinstance(speed, (int, float)) and 30 <= speed <= 160)
+        counted = next((v for v in reversed(takes) if has_speed(v)), None)
+        for index, video in enumerate(takes):
+            video["take"] = index + 1
+            video["takes"] = len(takes)
+            video["counted"] = video is counted
+            video["old"] = len(takes) > 1 and video is not counted and video is not takes[-1]
+
+
 @router.get("/videos")
 def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)):
     # Password check removed (local use). Links are still signed with a key.
@@ -206,7 +226,13 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
 
     newest = lambda v: v.get("uploaded_at") or ""
     players: Dict[str, Dict[str, Any]] = {}
-    for video in sorted(_app_videos(), key=newest, reverse=True):
+    all_videos = _app_videos()
+    by_player: Dict[str, List[Dict[str, Any]]] = {}
+    for video in all_videos:
+        by_player.setdefault(video["player_id"], []).append(video)
+    for own in by_player.values():
+        _mark_takes(own)
+    for video in sorted(all_videos, key=newest, reverse=True):
         pid = video["player_id"]
         if pid not in players:
             players[pid] = {"player_id": pid, **_player_info(pid), "videos": []}
