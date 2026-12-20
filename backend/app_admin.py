@@ -28,11 +28,11 @@ from fastapi.responses import FileResponse, JSONResponse
 
 try:
     from . import wpl_site
-    from .app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _run_pipeline, _save_job
+    from .app_api import JOBS_DIR, VIDEO_TYPES, _job_path, _load_job, _output_dir, _run_pipeline, _save_job
     from .storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 except ImportError:
     import wpl_site
-    from app_api import JOBS_DIR, VIDEO_TYPES, _load_job, _output_dir, _run_pipeline, _save_job
+    from app_api import JOBS_DIR, VIDEO_TYPES, _job_path, _load_job, _output_dir, _run_pipeline, _save_job
     from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
 LINK_LIFETIME_SEC = 6 * 3600
@@ -264,6 +264,71 @@ async def manual_speed(request: Request):
                manual_speed_at=datetime.now(timezone.utc).isoformat())
     _save_job(job)
     return {"success": True, "key": key, "speed_kmh": speed, "speed_type": "MANUAL"}
+
+
+def _inside_storage(path: str) -> bool:
+    root = os.path.realpath(STORAGE_DIR)
+    return os.path.realpath(path).startswith(root + os.sep)
+
+
+def _prune_empty_folders(folder: str) -> None:
+    """Removes the folder and its parents (player, city) while they are empty, never the storage roots."""
+    keep = {os.path.realpath(os.path.join(STORAGE_DIR, d)) for d in ("input_video", "output_video")}
+    keep_names = {"website", "mobile_app", "cli"}
+    folder = os.path.realpath(folder)
+    while _inside_storage(folder) and folder not in keep and os.path.basename(folder) not in keep_names:
+        try:
+            os.rmdir(folder)                 # only works on an empty folder
+        except OSError:
+            break
+        folder = os.path.dirname(folder)
+
+
+@router.post("/delete")
+async def delete_video(request: Request):
+    """Deletes one App video from the server: its input and output video, Excel, JSON and radar frame,
+    and its entry on the App Videos page."""
+    try:
+        key = str((await request.json()).get("key", ""))
+    except (ValueError, AttributeError):
+        return _error(400, "Send the video to delete.")
+    job = _load_job(key) if re.fullmatch(r"[a-f0-9]{32}", key) else None
+    if not job:
+        return _error(404, "Video not found.")
+    if job.get("status") in ("PROCESSING", "QUEUED", "PENDING"):
+        return _error(409, "This video is still being checked, so it cannot be deleted yet.")
+
+    paths = {job.get("input_path"), job.get("output_path"), *(job.get("artifact_paths") or {}).values()}
+    out_dir = _output_dir(job)
+    if job.get("flat_output"):      # the player's folder holds other balls too: only this ball's files (same name)
+        named = job.get("output_path") or job.get("input_path") or ""
+        stem = os.path.splitext(os.path.basename(named))[0]
+        if stem:
+            paths.update(glob.glob(os.path.join(glob.escape(out_dir), glob.escape(stem) + ".*")))
+            paths.update(glob.glob(os.path.join(glob.escape(out_dir), glob.escape(stem) + "_*")))
+    folders = set()
+    for path in filter(None, paths):
+        path = _local(path)
+        if _inside_storage(path) and os.path.isfile(path):
+            try:
+                os.remove(path)
+                folders.add(os.path.dirname(path))
+            except OSError:
+                logger.exception("Could not delete %s", path)
+                return _error(500, "Some files could not be deleted. Please try again.")
+    if not job.get("flat_output") and _inside_storage(out_dir) and os.path.isdir(out_dir):
+        for name in os.listdir(out_dir):    # an older ball<N> folder is this ball's alone: clear what is left
+            leftover = os.path.join(out_dir, name)
+            if os.path.isfile(leftover):
+                os.remove(leftover)
+        folders.add(out_dir)
+    try:
+        os.remove(_job_path(key))
+    except OSError:
+        pass
+    for folder in folders:
+        _prune_empty_folders(folder)
+    return {"success": True, "key": key}
 
 
 @router.get("/file")

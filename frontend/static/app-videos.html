@@ -77,6 +77,7 @@
   .manual { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
   .manual input { width:96px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; }
   .manual button { padding:6px 12px; font-size:13px; }
+  button.delete { margin-top:8px; padding:6px 12px; font-size:13px; min-height:0; background:#fff; color:#b3261e; border-color:#b3261e; }
   table.balls .resultcell .speed { font-size:30px; }
   .citybox { margin-bottom:26px; }
   .cityhead { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:0 2px 10px; border-bottom:2px solid var(--pink); }
@@ -344,6 +345,25 @@
         } catch (error) { note.textContent = error.message; save.disabled = false; }
       };
       info.append(form, note);
+    }
+    // Delete this video from the server: input and output video, Excel and JSON
+    if (/^[a-f0-9]{32}$/.test(v.key) && !['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status)) {
+      const del = el('button', 'delete', 'Delete video');
+      del.type = 'button';
+      const delNote = el('div', 'muted');
+      del.onclick = async () => {
+        if (!confirm('Delete this video from the server? The input video, output video, Excel and JSON will be removed. This cannot be undone.')) return;
+        del.disabled = true; delNote.textContent = 'Deleting…';
+        try {
+          const response = await fetch('/api/app/admin/delete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: v.key }) });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.message || 'Could not delete the video.');
+          await load();
+        } catch (error) { delNote.textContent = error.message; del.disabled = false; }
+      };
+      info.append(del, delNote);
     }
     if (v.placeholder && v.speed_type !== 'MANUAL') info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
     if (v.message && !v.placeholder) info.append(el('div', 'muted', PlainText.speedNote(v.message)));
