@@ -77,6 +77,8 @@
   .manual { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
   .manual input { width:96px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; }
   .manual button { padding:6px 12px; font-size:13px; }
+  table.balls tr.oldtake { opacity:.5; filter:grayscale(1); }
+  table.balls .ballcell small { display:block; font-size:11px; font-weight:700; color:var(--muted); }
   button.delete { margin-top:8px; padding:6px 12px; font-size:13px; min-height:0; background:#fff; color:#b3261e; border-color:#b3261e; }
   table.balls .resultcell .speed { font-size:30px; }
   .citybox { margin-bottom:26px; }
@@ -101,6 +103,8 @@
   .head.rowgrid .nr.plain small { color:var(--muted); }
   .head.rowgrid .num.bad { color:#fff; background:#c0392b; border:2px solid #c0392b; }
   .rowgrid.hasloc { grid-template-columns:60px 90px minmax(120px,1fr) minmax(160px,1.3fr) repeat(4, 96px) 130px; }
+  .rowgrid.hasloc.hascat { grid-template-columns:60px 90px minmax(120px,1fr) minmax(160px,1.3fr) 80px repeat(4, 96px) 130px; }
+  .head.rowgrid .cat { justify-self:center; font-weight:800; font-size:13px; }
   .colhead.hasloc span:nth-child(4) { text-align:left; }
   .head.rowgrid .loc { font-weight:600; font-size:13px; overflow-wrap:anywhere; }
   .rowgrid > * { min-width:0; }
@@ -111,13 +115,15 @@
   }
   @media (max-width:1180px) {      /* the All cities table (with Location) needs the compact columns from here down */
     .rowgrid.hasloc { grid-template-columns:40px 64px minmax(0,1fr) minmax(0,1.2fr) repeat(4, 62px) 92px; gap:8px; }
+    .rowgrid.hasloc.hascat { grid-template-columns:40px 64px minmax(0,1fr) minmax(0,1.2fr) 52px repeat(4, 62px) 92px; }
     .colhead.hasloc { padding:8px 10px; font-size:10px; letter-spacing:0; }
   }
   .pidm { display:none; }
   @media (min-width:701px) { .hasloc .who span.v { display:none; } }     /* the Location column shows it on wide screens */
   @media (max-width:700px) {
     /* phone: the player id moves under the name and the location under it, so the name gets room */
-    .rowgrid, .rowgrid.hasloc { grid-template-columns:28px minmax(0,1fr) repeat(4, 40px) 52px; gap:4px; }
+    .rowgrid, .rowgrid.hasloc, .rowgrid.hasloc.hascat { grid-template-columns:28px minmax(0,1fr) repeat(4, 40px) 52px; gap:4px; }
+    .head.rowgrid > .cat, .colhead.hascat > span:nth-child(5) { display:none; }   /* phone: the category goes next to the ID under the name */
     .head.rowgrid > .pid, .head.rowgrid > .loc { display:none; }
     .colhead.rowgrid > span:nth-child(2), .colhead.hasloc > span:nth-child(4) { display:none; }
     .colhead { padding:8px 6px; font-size:8px; letter-spacing:0; overflow-wrap:normal; word-break:normal; }
@@ -265,6 +271,9 @@
 (function () {
   const PAGE_SIZE = 12;
   const $ = id => document.getElementById(id);
+  // The WPL staff site (staff/app_videos.php) loads this very page and sets window.APP_VIDEOS before it runs:
+  //   dataUrl (where the list comes from, no admin password then), saveSpeed(video, speed) and deleteVideo(video) -> fetch Response, noDelete.
+  const CFG = window.APP_VIDEOS || {};
   let password = '';
   let data = null;
   const openState = {};
@@ -289,7 +298,11 @@
   // One ball = one table row: B1 | input video | output video | result
   function videoRow(v) {
     const row = el('tr');
-    row.append(el('td', 'ballcell', v.ball ? 'B' + v.ball : 'Ball'));
+    if (v.old) row.className = 'oldtake';
+    const takeWord = v.take > 1 ? (v.take === 2 ? ' (retake)' : ' (retake ' + (v.take - 1) + ')') : '';
+    const ballCell = el('td', 'ballcell', v.ball ? 'B' + v.ball : 'Ball');
+    if (takeWord) ballCell.append(el('small', '', takeWord.trim()));
+    row.append(ballCell);
     [v.input_url, v.output_url].forEach(url => {
       const cell = el('td', 'videocell');
       if (url) {
@@ -321,9 +334,11 @@
     badges.append(el('span', 'badge ' + state[1], state[0]));
     const typeWords = { MEASURED: 'Measured', ESTIMATED: 'Estimated', MANUAL: 'Entered by hand' };
     if (hasSpeed && typeWords[v.speed_type]) badges.append(el('span', 'badge', typeWords[v.speed_type]));
+    if (v.counted) badges.append(el('span', 'badge ok', '\u2714 Counted'));
+    else if (v.old) badges.append(el('span', 'badge', 'Old take'));
     info.append(speed, badges);
     // Any finished ball: type its speed here (no speed read, or a wrong one to correct), it is saved on the website (ranking and report card follow)
-    if (v.player_id && v.ball && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)) {
+    if (v.player_id && v.ball && !v.old && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)) {
       const form = el('form', 'manual');
       const input = el('input');
       input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '160';
@@ -336,7 +351,7 @@
         event.preventDefault();
         save.disabled = true; note.textContent = 'Saving…';
         try {
-          const response = await fetch('/api/app/admin/manual-speed', {
+          const response = CFG.saveSpeed ? await CFG.saveSpeed(v, Number(input.value)) : await fetch('/api/app/admin/manual-speed', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ key: v.key, speed_kmh: Number(input.value) }) });
           const body = await response.json();
@@ -347,7 +362,7 @@
       info.append(form, note);
     }
     // Delete this video from the server: input and output video, Excel and JSON
-    if (/^[a-f0-9]{32}$/.test(v.key) && !['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status)) {
+    if (!CFG.noDelete && /^[a-f0-9]{32}$/.test(v.key) && !['PENDING', 'QUEUED', 'PROCESSING'].includes(v.status)) {
       const del = el('button', 'delete', 'Delete video');
       del.type = 'button';
       const delNote = el('div', 'muted');
@@ -355,7 +370,7 @@
         if (!confirm('Delete this video from the server? The input video, output video, Excel and JSON will be removed. This cannot be undone.')) return;
         del.disabled = true; delNote.textContent = 'Deleting…';
         try {
-          const response = await fetch('/api/app/admin/delete', {
+          const response = CFG.deleteVideo ? await CFG.deleteVideo(v) : await fetch('/api/app/admin/delete', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ key: v.key }) });
           const body = await response.json();
@@ -374,6 +389,7 @@
 
   // How many of a player's videos came in, are still being worked on, failed, got a speed, or finished without one.
   function summary(videos) {
+    videos = videos.filter(v => !v.old);        // old bad takes do not count as problems: only the take that counts, or the newest one
     const pending = v => v.status === 'PENDING' || v.status === 'QUEUED';
     const working = v => v.status === 'PROCESSING';
     const hasSpeed = v => typeof v.speed_kmh === 'number';
@@ -399,6 +415,7 @@
   }
 
   function tallyEl(videos, hide = [], showBalls = false) {
+    videos = videos.filter(v => !v.old);
     const tally = el('div', 'tally');
     summary(videos).forEach(([label, n, kind]) => {
       if (hide.includes(label)) return;
@@ -459,7 +476,7 @@
         notread: v => !open(v) && v.status !== 'FAILED' && !hasSpeed(v),
       };
       const withBalls = (vs, kind, test) => {
-        const mine = byBall(vs.filter(tests[test]));
+        const mine = byBall(vs.filter(v => !v.old).filter(tests[test]));
         const cell = el('span', 'nr ' + (kind || 'plain'));
         cell.append(num(mine.length, kind));
         if (mine.length) cell.append(el('small', '', mine.map(v => v.ball ? 'B' + v.ball : 'Ball').join(', ')));
@@ -468,11 +485,13 @@
       const name = el('div', 'who');
       name.append(el('b', '', title));
       if (cols.venue) name.append(el('span', cols.location !== undefined ? 'v' : '', cols.venue));   // All cities has a Location column on wide screens, so there the venue shows under the name on phones only
-      name.append(el('span', 'pidm', 'ID ' + cols.id));                                                // the player id under the name (phones; the ID column is hidden there)
+      name.append(el('span', 'pidm', 'ID ' + cols.id + (cols.category ? ' \u2022 ' + cols.category : '')));                                                // the player id under the name (phones; the ID column is hidden there)
       head.classList.add('rowgrid');
+      if (cols.category !== undefined) head.classList.add('hascat');
       if (cols.location !== undefined) head.classList.add('hasloc');   // All cities: a Location column after the name
       head.append(el('span', 'sno', avatar), el('span', 'pid', cols.id), name,
         ...(cols.location !== undefined ? [el('span', 'loc', cols.location)] : []),   // City, then where the video was taken
+        ...(cols.category !== undefined ? [el('span', 'cat', cols.category || '\u2014')] : []),   // age category (U15 / U19 / U23)
         withBalls(videos, '', 'all'), withBalls(videos, 'ok', 'read'), withBalls(videos, 'wait', 'wait'),
         withBalls(videos, 'bad', 'failed'), withBalls(videos, 'bad', 'notread'));
     } else {
@@ -586,15 +605,15 @@
       banner.append(who, tallyEl(all(cityPlayers), ['Speed read', 'Pending', 'Processing']));   // total, plus the problem counts when there are any
       const playerBox = el('div', 'playerlist');
       playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
-      const colHead = el('div', 'colhead rowgrid hasloc');
-      ['Sl.no', 'Player ID', 'Player name', 'Location', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
+      const colHead = el('div', 'colhead rowgrid hasloc hascat');
+      ['Sl.no', 'Player ID', 'Player name', 'Location', 'Category', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
       playerBox.append(colHead);
       cityPlayers.forEach((p, index) => playerBox.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city
         p.name || 'Player',
         '',
         byBall(p.videos), false,    // its videos load only when the admin opens the player
-        { id: p.player_id, venue: p.venue, location: p.venue || '\u2014' })));
+        { id: p.player_id, venue: p.venue, location: p.venue || '\u2014', category: p.category || '' })));
       box.append(banner, playerBox);
       list.append(box);
     } else if (cityNames.length) {
@@ -613,7 +632,7 @@
     $('message').textContent = '';
     $('refresh').textContent = 'Loading…';
     try {
-      const response = await fetch('/api/app/admin/videos', { headers: { 'X-Admin-Password': password }, cache: 'no-store' });
+      const response = CFG.dataUrl ? await fetch(CFG.dataUrl, { cache: 'no-store' }) : await fetch('/api/app/admin/videos', { headers: { 'X-Admin-Password': password }, cache: 'no-store' });
       const body = await response.json();
       if (!response.ok) {
         if (response.status === 401) {
