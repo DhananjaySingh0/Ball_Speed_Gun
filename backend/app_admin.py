@@ -334,39 +334,10 @@ def _move_to_deleted(path: str) -> None:
     shutil.move(path, target)
 
 
-def _remember_deleted(key: str, job: Dict[str, Any]) -> None:
-    """Adds this video to Delete_Video/job.json ({key: the job entry}, with the analyser's answer) and Delete_Video/deleted.json (a list: key, time, player, ball)."""
-    os.makedirs(DELETED_DIR, exist_ok=True)
-    lock_path = os.path.join(DELETED_DIR, ".lock")
-    with open(lock_path, "w") as lock:
-        try:
-            import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX)         # two deletes at once must not lose each other's entry
-        except ImportError:
-            pass
-        for name, add in (
-            ("job.json", lambda cur: {**(cur if isinstance(cur, dict) else {}), key: job}),
-            ("deleted.json", lambda cur: [*(cur if isinstance(cur, list) else []), {
-                "key": key, "deleted_at": datetime.now(timezone.utc).isoformat(),
-                "player_id": job.get("player_id"), "ball": job.get("ball_no") or job.get("ball")}]),
-        ):
-            path = os.path.join(DELETED_DIR, name)
-            try:
-                with open(path, encoding="utf-8") as fh:
-                    cur = json.load(fh)
-            except (OSError, ValueError):
-                cur = None
-            tmp = path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(add(cur), fh, indent=1)
-            os.replace(tmp, path)
-
-
 @router.post("/delete")
 async def delete_video(request: Request):
     """Takes one App video off the App Videos page: its input and output video, Excel, JSON and radar frame are MOVED to storage/Delete_Video/ (the same
-    folders as under storage/: input_video/, output_video/), and its entry is added to Delete_Video/job.json and deleted.json. Nothing is erased.
-    To put a video back, move its files back to storage/ and its entry from job.json to storage/app_jobs/<key>.json."""
+    folders as under storage/: input_video/, output_video/), nothing is erased. No other file is written there."""
     try:
         key = str((await request.json()).get("key", ""))
     except (ValueError, AttributeError):
@@ -402,10 +373,9 @@ async def delete_video(request: Request):
                 _move_to_deleted(leftover)
         folders.add(out_dir)
     try:
-        _remember_deleted(key, job)
-        os.remove(_job_path(key))                                  # the entry leaves the App Videos list; its copy is in Delete_Video/job.json
+        os.remove(_job_path(key))                                  # the entry leaves the App Videos list (the website keeps its own copy of the answer)
     except OSError:
-        logger.exception("Could not save the job entry of %s to Delete_Video", key)
+        pass
     for folder in folders:
         _prune_empty_folders(folder)
     return {"success": True, "key": key}
