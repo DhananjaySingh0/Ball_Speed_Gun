@@ -322,18 +322,51 @@ def _prune_empty_folders(folder: str) -> None:
         folder = os.path.dirname(folder)
 
 
-def _move_to_deleted(path: str, dest_root: str) -> None:
-    """Moves one file into dest_root, keeping its folder under storage/ (input_video/<city>/<player>/...), so it can be put back as it was."""
+def _move_to_deleted(path: str) -> None:
+    """Moves one file into storage/Delete_Video, keeping its folders as under storage/ (input_video/<city>/<player>/..., output_video/...), so it
+    can be put back as it was. A file whose name is already there (an earlier delete) gets the time in its name, nothing is overwritten."""
     rel = os.path.relpath(os.path.realpath(path), os.path.realpath(STORAGE_DIR))
-    target = os.path.join(dest_root, rel)
+    target = os.path.join(DELETED_DIR, rel)
     os.makedirs(os.path.dirname(target), exist_ok=True)
+    if os.path.exists(target):
+        base, ext = os.path.splitext(target)
+        target = f"{base}_{datetime.now().strftime('%Y%m%d-%H%M%S')}{ext}"
     shutil.move(path, target)
+
+
+def _remember_deleted(key: str, job: Dict[str, Any]) -> None:
+    """Adds this video to Delete_Video/job.json ({key: the job entry}, with the analyser's answer) and Delete_Video/deleted.json (a list: key, time, player, ball)."""
+    os.makedirs(DELETED_DIR, exist_ok=True)
+    lock_path = os.path.join(DELETED_DIR, ".lock")
+    with open(lock_path, "w") as lock:
+        try:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)         # two deletes at once must not lose each other's entry
+        except ImportError:
+            pass
+        for name, add in (
+            ("job.json", lambda cur: {**(cur if isinstance(cur, dict) else {}), key: job}),
+            ("deleted.json", lambda cur: [*(cur if isinstance(cur, list) else []), {
+                "key": key, "deleted_at": datetime.now(timezone.utc).isoformat(),
+                "player_id": job.get("player_id"), "ball": job.get("ball_no") or job.get("ball")}]),
+        ):
+            path = os.path.join(DELETED_DIR, name)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    cur = json.load(fh)
+            except (OSError, ValueError):
+                cur = None
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(add(cur), fh, indent=1)
+            os.replace(tmp, path)
 
 
 @router.post("/delete")
 async def delete_video(request: Request):
-    """Takes one App video off the App Videos page: its input and output video, Excel, JSON and radar frame, and its entry, are MOVED to
-    storage/Delete_Video/<date>_<key>/ (same folders as under storage/, plus job.json), nothing is erased. To put it back, move the files back to storage/."""
+    """Takes one App video off the App Videos page: its input and output video, Excel, JSON and radar frame are MOVED to storage/Delete_Video/ (the same
+    folders as under storage/: input_video/, output_video/), and its entry is added to Delete_Video/job.json and deleted.json. Nothing is erased.
+    To put a video back, move its files back to storage/ and its entry from job.json to storage/app_jobs/<key>.json."""
     try:
         key = str((await request.json()).get("key", ""))
     except (ValueError, AttributeError):
@@ -344,7 +377,6 @@ async def delete_video(request: Request):
     if job.get("status") in ("PROCESSING", "QUEUED", "PENDING"):
         return _error(409, "This video is still being checked, so it cannot be deleted yet.")
 
-    dest_root = os.path.join(DELETED_DIR, datetime.now().strftime("%Y%m%d-%H%M%S") + "_" + key)
     paths = {job.get("input_path"), job.get("output_path"), *(job.get("artifact_paths") or {}).values()}
     out_dir = _output_dir(job)
     if job.get("flat_output"):      # the player's folder holds other balls too: only this ball's files (same name)
@@ -359,7 +391,7 @@ async def delete_video(request: Request):
         if _inside_storage(path) and os.path.isfile(path):
             try:
                 folders.add(os.path.dirname(path))
-                _move_to_deleted(path, dest_root)
+                _move_to_deleted(path)
             except (OSError, shutil.Error):
                 logger.exception("Could not move %s to Delete_Video", path)
                 return _error(500, "Some files could not be deleted. Please try again.")
@@ -367,15 +399,13 @@ async def delete_video(request: Request):
         for name in os.listdir(out_dir):    # an older ball<N> folder is this ball's alone: clear what is left
             leftover = os.path.join(out_dir, name)
             if os.path.isfile(leftover):
-                _move_to_deleted(leftover, dest_root)
+                _move_to_deleted(leftover)
         folders.add(out_dir)
     try:
-        os.makedirs(dest_root, exist_ok=True)
-        shutil.move(_job_path(key), os.path.join(dest_root, "job.json"))      # the entry itself, with the analyser's answer
-        with open(os.path.join(dest_root, "deleted.json"), "w", encoding="utf-8") as fh:
-            json.dump({"key": key, "deleted_at": datetime.now(timezone.utc).isoformat(), "player_id": job.get("player_id"), "ball": job.get("ball_no") or job.get("ball")}, fh)
-    except (OSError, shutil.Error):
-        logger.exception("Could not move the job file of %s to Delete_Video", key)
+        _remember_deleted(key, job)
+        os.remove(_job_path(key))                                  # the entry leaves the App Videos list; its copy is in Delete_Video/job.json
+    except OSError:
+        logger.exception("Could not save the job entry of %s to Delete_Video", key)
     for folder in folders:
         _prune_empty_folders(folder)
     return {"success": True, "key": key}
