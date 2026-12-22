@@ -87,6 +87,7 @@ storage/logs/*
 !storage/logs/.gitkeep
 storage/tasks/*
 !storage/tasks/.gitkeep
+storage/Delete_Video/
 storage/setup_validation/
 storage/live_sessions/
 storage/input_validations/

@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 import urllib.parse
@@ -36,6 +37,7 @@ except ImportError:
     from storage_paths import LEGACY_RESULTS_DIR, LEGACY_UPLOADS_DIR, STORAGE_DIR
 LEGACY_PREFIX = "wpl_sq_"  # file names used by earlier app builds (no player id was sent)
 LINK_LIFETIME_SEC = 6 * 3600
+DELETED_DIR = os.path.join(STORAGE_DIR, "Delete_Video")  # a video deleted on the App Videos page is moved here, not erased
 PLACEHOLDER_MARKS = ("Tier 3 Calibrated Delivery Stride Speed",)
 
 logger = logging.getLogger(__name__)
@@ -320,10 +322,18 @@ def _prune_empty_folders(folder: str) -> None:
         folder = os.path.dirname(folder)
 
 
+def _move_to_deleted(path: str, dest_root: str) -> None:
+    """Moves one file into dest_root, keeping its folder under storage/ (input_video/<city>/<player>/...), so it can be put back as it was."""
+    rel = os.path.relpath(os.path.realpath(path), os.path.realpath(STORAGE_DIR))
+    target = os.path.join(dest_root, rel)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    shutil.move(path, target)
+
+
 @router.post("/delete")
 async def delete_video(request: Request):
-    """Deletes one App video from the server: its input and output video, Excel, JSON and radar frame,
-    and its entry on the App Videos page."""
+    """Takes one App video off the App Videos page: its input and output video, Excel, JSON and radar frame, and its entry, are MOVED to
+    storage/Delete_Video/<date>_<key>/ (same folders as under storage/, plus job.json), nothing is erased. To put it back, move the files back to storage/."""
     try:
         key = str((await request.json()).get("key", ""))
     except (ValueError, AttributeError):
@@ -334,6 +344,7 @@ async def delete_video(request: Request):
     if job.get("status") in ("PROCESSING", "QUEUED", "PENDING"):
         return _error(409, "This video is still being checked, so it cannot be deleted yet.")
 
+    dest_root = os.path.join(DELETED_DIR, datetime.now().strftime("%Y%m%d-%H%M%S") + "_" + key)
     paths = {job.get("input_path"), job.get("output_path"), *(job.get("artifact_paths") or {}).values()}
     out_dir = _output_dir(job)
     if job.get("flat_output"):      # the player's folder holds other balls too: only this ball's files (same name)
@@ -347,21 +358,24 @@ async def delete_video(request: Request):
         path = _local(path)
         if _inside_storage(path) and os.path.isfile(path):
             try:
-                os.remove(path)
                 folders.add(os.path.dirname(path))
-            except OSError:
-                logger.exception("Could not delete %s", path)
+                _move_to_deleted(path, dest_root)
+            except (OSError, shutil.Error):
+                logger.exception("Could not move %s to Delete_Video", path)
                 return _error(500, "Some files could not be deleted. Please try again.")
     if not job.get("flat_output") and _inside_storage(out_dir) and os.path.isdir(out_dir):
         for name in os.listdir(out_dir):    # an older ball<N> folder is this ball's alone: clear what is left
             leftover = os.path.join(out_dir, name)
             if os.path.isfile(leftover):
-                os.remove(leftover)
+                _move_to_deleted(leftover, dest_root)
         folders.add(out_dir)
     try:
-        os.remove(_job_path(key))
-    except OSError:
-        pass
+        os.makedirs(dest_root, exist_ok=True)
+        shutil.move(_job_path(key), os.path.join(dest_root, "job.json"))      # the entry itself, with the analyser's answer
+        with open(os.path.join(dest_root, "deleted.json"), "w", encoding="utf-8") as fh:
+            json.dump({"key": key, "deleted_at": datetime.now(timezone.utc).isoformat(), "player_id": job.get("player_id"), "ball": job.get("ball_no") or job.get("ball")}, fh)
+    except (OSError, shutil.Error):
+        logger.exception("Could not move the job file of %s to Delete_Video", key)
     for folder in folders:
         _prune_empty_folders(folder)
     return {"success": True, "key": key}

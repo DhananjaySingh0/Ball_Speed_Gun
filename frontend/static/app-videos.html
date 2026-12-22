@@ -372,7 +372,7 @@
       del.type = 'button';
       const delNote = el('div', 'muted');
       del.onclick = async () => {
-        if (!confirm('Delete this video from the server? The input video, output video, Excel and JSON will be removed. This cannot be undone.')) return;
+        if (!confirm('Delete this video? It is taken off this page and its input video, output video, Excel and JSON are moved to the Delete_Video folder on the server (storage/Delete_Video), they are not erased.')) return;
         del.disabled = true; delNote.textContent = 'Deleting…';
         try {
           const response = CFG.deleteVideo ? await CFG.deleteVideo(v) : await fetch('/api/app/admin/delete', {
