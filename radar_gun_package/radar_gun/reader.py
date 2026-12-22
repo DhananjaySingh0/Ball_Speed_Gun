@@ -68,13 +68,18 @@ MIN_TEXT_SCORE = 0.75
 CONFIRM_STEP_S = 0.05        # close look around the gun when the speed is not yet confirmed
 CONFIRM_PAD_S = 0.6
 CONFIRM_MAX_FRAMES = 16
-MIN_SHARE = 0.6              # share of the vote weight the confirmed speed must hold
+MIN_AGREEING_FRAMES = 3      # frames where decoder and OCR agree, to accept digits with no label or LCD match
+MIN_PLAUSIBLE_KMH = 30.0     # a slower number is a missed digit (101 read as 10), never a delivery speed
+MIN_OCR_FRAMES = 4          # frames of one confident OCR number, with the gun's label in view, to accept it alone
+MIN_OCR_SCORE = 0.9
+MIN_SHARE = 0.6             # share of the vote weight the confirmed speed must hold
 
 FRAME_IMAGE_NAME = "radar_frame.jpg"
 
 _DIGITS_RE = re.compile(r"^\d{2,3}$")
 _UNIT_KPH_RE = re.compile(r"K\s*[PM]\s*/?\s*H|KP|PH$", re.IGNORECASE)
 _UNIT_MPH_RE = re.compile(r"M\s*P\s*H", re.IGNORECASE)
+_GUN_LABEL_RE = re.compile(r"COACH|SMART|POCKET|^R[A-Z]{2,5}R$", re.IGNORECASE)
 _DIGIT_FIXES = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1"})
 
 _engine = None
@@ -393,6 +398,21 @@ def _lcd_background(frame: np.ndarray, box) -> bool:
     )
 
 
+def _dark_bezel(frame: np.ndarray, box) -> bool:
+    """A bright panel with the gun's black body around it: what an LCD looks like when glare defeats the other checks."""
+    h_img, w_img = frame.shape[:2]
+    dh = box[3] - box[1]
+    ix0, iy0, ix1, iy1 = _clip_box((box[0] - 0.3 * dh, box[1] - 0.3 * dh, box[2] + 0.3 * dh, box[3] + 0.3 * dh), w_img, h_img)
+    ox0, oy0, ox1, oy1 = _clip_box((box[0] - 1.6 * dh, box[1] - 1.2 * dh, box[2] + 1.6 * dh, box[3] + 1.2 * dh), w_img, h_img)
+    if ix1 - ix0 < 6 or iy1 - iy0 < 6:
+        return False
+    val = cv2.cvtColor(frame[oy0:oy1, ox0:ox1], cv2.COLOR_BGR2HSV)[..., 2]
+    inner = val[iy0 - oy0:iy1 - oy0, ix0 - ox0:ix1 - ox0]
+    ring = np.ones(val.shape, bool)
+    ring[iy0 - oy0:iy1 - oy0, ix0 - ox0:ix1 - ox0] = False
+    return float(np.median(inner)) >= 55 and float((val[ring] < 70).mean()) >= 0.3
+
+
 def _unit_next_to(texts: List[_Text], digits: _Text) -> Optional[_Text]:
     """A KPH/MPH/KMH label right of the digits, overlapping them vertically."""
     dh = digits.height
@@ -426,6 +446,7 @@ def _read_frame(frame: np.ndarray, frame_index: int) -> List[_Reading]:
     h_img, w_img = frame.shape[:2]
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     texts = _ocr(frame)
+    gun_label = any(_GUN_LABEL_RE.search(t.text.replace(" ", "")) for t in texts)
     readings = []
     for cand in texts:
         compact = cand.text.replace(" ", "")
@@ -455,6 +476,10 @@ def _read_frame(frame: np.ndarray, frame_index: int) -> List[_Reading]:
             evidence = "lcd"
         elif seg_value is not None:
             evidence = "digits"
+        elif ocr_value is not None and cand.score >= MIN_OCR_SCORE and (gun_label or _dark_bezel(frame, cand.box)):
+            # Glare or a reflection on the LCD defeats the decoder and the background check, yet the
+            # OCR reads the digits with confidence and the gun's own label is in the frame.
+            evidence = "ocr_gun"
         else:
             continue
 
@@ -588,7 +613,7 @@ def _current_display(readings: List[_Reading]) -> List[_Reading]:
     return current
 
 
-def _assess(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
+def _assess_votes(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
     """
     The winning speed, its share of the vote weight, and the reasons it is not confirmed
     (an empty list means confirmed).
@@ -606,7 +631,12 @@ def _assess(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
     mine = [r for r in readings if r.value_kmh == winner]
     problems = []
     if not any(r.evidence in ("unit", "lcd") for r in mine):
-        problems.append("no KPH label or LCD background around the digits")
+        # A dim or tinted LCD (shade, small KPH label) can fail the label and background checks. The
+        # seven-segment decoder only decodes LCD-style digits, so a number the decoder and the OCR
+        # both read in several separate frames is the display, not a sign or a jersey number.
+        agreeing_frames = {r.frame_index for r in mine if r.agree}
+        if len(agreeing_frames) < MIN_AGREEING_FRAMES:
+            problems.append("no KPH label or LCD background around the digits")
     elif not _is_solid(mine):
         problems.append("the number was read only once")
     if share < MIN_SHARE:
@@ -614,6 +644,41 @@ def _assess(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
     rivals = sorted({r.value_kmh for r in readings if r.value_kmh != winner and r.agree})
     if rivals:
         problems.append("another number was also read clearly: " + ", ".join(f"{v:g}" for v in rivals))
+    return winner, share, problems
+
+
+def _assess(readings: List[_Reading]) -> Tuple[float, float, List[str]]:
+    """
+    The winning speed, its share of the vote weight, and the reasons it is not confirmed
+    (an empty list means confirmed).
+    """
+    current = _current_display(readings)
+    agreeing: Dict[float, set] = defaultdict(set)
+    confident_ocr: Dict[float, set] = defaultdict(set)
+    for r in current:
+        if r.agree:
+            agreeing[r.value_kmh].add(r.frame_index)
+        elif r.evidence == "ocr_gun":
+            confident_ocr[r.value_kmh].add(r.frame_index)
+    strong = [v for v in set(agreeing) | set(confident_ocr)
+              if len(agreeing[v]) >= MIN_AGREEING_FRAMES
+              or len(agreeing[v] | confident_ocr[v]) >= MIN_OCR_FRAMES]
+    agreeing = {v: agreeing[v] | confident_ocr[v] for v in set(agreeing) | set(confident_ocr)}
+    if len(strong) == 1:
+        # One number that the seven-segment decoder and the OCR both read in several separate frames
+        # wins over numbers the decoder read alone (a faint 7 or 9 can pass as a 1 on a dim LCD),
+        # whether or not a KPH label or LCD background was matched around it.
+        winner = strong[0]
+        weight = sum(r.score for r in current if r.value_kmh == winner)
+        share = weight / max(sum(r.score for r in current), 1e-9)
+        problems = []
+        rivals = sorted(v for v in agreeing if v != winner)
+        if rivals:
+            problems.append("another number was also read clearly: " + ", ".join(f"{v:g}" for v in rivals))
+    else:
+        winner, share, problems = _assess_votes(readings)
+    if winner < MIN_PLAUSIBLE_KMH:
+        problems.append(f"{winner:g} km/h is too slow for a delivery, a digit was probably missed")
     return winner, share, problems
 
 

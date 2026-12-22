@@ -183,7 +183,16 @@ class TestConfirmation(unittest.TestCase):
         self.assertTrue(problems)
 
     def test_digits_without_a_gun_display_are_not_enough(self):
+        # Two frames where decoder and OCR agree, no KPH label, no LCD background: not confirmed.
+        readings = [_reading(i, 93.0, "digits", agree=True, score=0.7) for i in (10, 22)]
+        _, _, problems = radar_reader._assess(readings)
+        self.assertTrue(problems)
+        # Digits read by the seven-segment decoder and the OCR in 3 separate frames (dim or tinted LCD).
         readings = [_reading(i, 93.0, "digits", agree=True, score=0.7) for i in (10, 22, 34)]
+        _, _, problems = radar_reader._assess(readings)
+        self.assertEqual(problems, [])
+        # The same frames without decoder/OCR agreement stay unconfirmed.
+        readings = [_reading(i, 93.0, "digits", agree=False, score=0.7) for i in (10, 22, 34)]
         _, _, problems = radar_reader._assess(readings)
         self.assertTrue(problems)
 
