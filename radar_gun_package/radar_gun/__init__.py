@@ -23,7 +23,7 @@ from .reader import (
     read_radar_speed,
 )
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "read_radar_speed",
