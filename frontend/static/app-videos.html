@@ -278,6 +278,9 @@
   let data = null;
   const openState = {};
   let cityChoice = '';          // the chosen city ('' = all cities)
+  let cityDefaulted = false;     // the website marks the players of the city whose trial is today (city_today): that city is chosen once, later choices are the user's
+  let lastJson = '';             // the last list as text: an automatic check that brings nothing new changes nothing on the screen
+  let waiting = null;            // news that came while someone was typing a speed or watching a video: shown a moment later
   let dayChoice = '';           // '' = every date, else 'YYYY-MM-DD' in this browser's own time zone
 
   // The day a video came in, in the viewer's own time zone (the server sends UTC)
@@ -356,7 +359,9 @@
             body: JSON.stringify({ key: v.key, speed_kmh: Number(input.value) }) });
           const body = await response.json();
           if (!response.ok) throw new Error(body.message || 'Could not save the speed.');
-          await load();
+          v.speed_kmh = Number(input.value); v.speed_type = 'MANUAL'; v.placeholder = false; v.message = null;      // shown at once, nothing is reloaded
+          softRender();
+          load(true);                                                                                          // and checked quietly in the background
         } catch (error) { note.textContent = error.message; save.disabled = false; }
       };
       info.append(form, note);
@@ -569,7 +574,15 @@
     const all = ps => ps.flatMap(p => p.videos);
     const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
     const failedIn = ps => all(ps).filter(v => v.status === 'FAILED').length;
-    const cityNames = [...cities.keys()].sort(byName);
+    // City order as on the Result page: the city whose trial was latest first, a city without a trial last (the website sends city_trial; without it: A to Z)
+    const cityTrial = {};
+    cities.forEach((ps, c) => { cityTrial[c] = ps.map(p => String(p.city_trial || '')).sort().pop() || ''; });
+    const cityNames = [...cities.keys()].sort((a, b) => (cityTrial[b] || '').localeCompare(cityTrial[a] || '') || byName(a, b));
+    if (!cityDefaulted) {          // the first time the page opens: the city whose trial is today, on a day without a trial All cities
+      cityDefaulted = true;
+      const tp = data.players.find(p => p.city_today);
+      if (tp && cities.has(tidy(tp.city) || 'City not known')) cityChoice = tidy(tp.city) || 'City not known';
+    }
     if (cityChoice && !cities.has(cityChoice)) cityChoice = '';
 
     const zonesBox = $('zones');
@@ -628,31 +641,52 @@
     const count = data.players.reduce((n, p) => n + p.videos.length, 0);
   }
 
-  async function load() {
-    $('message').textContent = '';
-    $('refresh').textContent = 'Loading…';
+  /** Someone is typing a speed or watching a video: the list must not be rebuilt under them. */
+  function busyEditing() {
+    const a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && $('list').contains(a)) return true;
+    return [...$('list').querySelectorAll('video')].some(v => !v.paused && !v.ended);
+  }
+  /** Draws the list again without the page jumping: the height is held while it is rebuilt and the scroll position stays. */
+  function softRender() {
+    const box = $('content'), y = window.scrollY;
+    box.style.minHeight = box.offsetHeight + 'px';
+    render();
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => { box.style.minHeight = ''; });
+  }
+
+  /** silent = true: the automatic check. No "Loading…", no error on the screen, nothing redrawn when nothing changed. */
+  async function load(silent) {
+    const quiet = silent === true;
+    if (!quiet) { $('message').textContent = ''; $('refresh').textContent = 'Loading…'; }
     try {
       const response = CFG.dataUrl ? await fetch(CFG.dataUrl, { cache: 'no-store' }) : await fetch('/api/app/admin/videos', { headers: { 'X-Admin-Password': password }, cache: 'no-store' });
       const body = await response.json();
       if (!response.ok) {
+        if (quiet) return;
         if (response.status === 401) {
           try { sessionStorage.removeItem('appAdminPassword'); } catch (e) {}
           $('content').hidden = true;
         }
         throw new Error(PlainText.problem(body.message, 'We could not load the videos. Please try again.'));
       }
-      data = body;
+      const json = JSON.stringify(body);
+      if (quiet && data && json === lastJson) return;                 // nothing new
+      lastJson = json;
+      if (quiet && data && busyEditing()) { waiting = body; return; }   // show it when the typing or the video is over
+      data = body; waiting = null;
       try { sessionStorage.setItem('appAdminPassword', password); } catch (e) {}
       $('content').hidden = false;
-      render();
+      if (quiet) softRender(); else render();
     } catch (error) {
-      $('message').textContent = PlainText.problem(error && error.message, 'We could not load the videos. Please try again.');
+      if (!quiet) $('message').textContent = PlainText.problem(error && error.message, 'We could not load the videos. Please try again.');
     } finally {
-      $('refresh').textContent = 'Refresh';
+      if (!quiet) $('refresh').textContent = 'Refresh';
     }
   }
 
-  $('refresh').addEventListener('click', load);
+  $('refresh').addEventListener('click', () => load());
   document.querySelectorAll('#datebar .chip').forEach(chip => chip.addEventListener('click', () => {
     dayChoice = { '': '', today: dayOffset(0), yesterday: dayOffset(-1) }[chip.dataset.day];
     cityChoice = '';
@@ -661,6 +695,13 @@
   $('dayPick').addEventListener('change', e => { dayChoice = e.target.value; cityChoice = ''; data && render(); });
   $('search').addEventListener('input', () => data && render());
   load();
+  // Automatic: every 10 seconds the list is checked quietly (new videos, speeds that came). Only what changed is drawn, and not while someone is typing or watching.
+  setInterval(() => {
+    if (document.hidden) return;
+    if (waiting && !busyEditing()) { data = waiting; waiting = null; softRender(); return; }
+    load(true);
+  }, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
 })();
 </script>
 </body>
