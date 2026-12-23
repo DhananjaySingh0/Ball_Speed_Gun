@@ -360,7 +360,10 @@
           const body = await response.json();
           if (!response.ok) throw new Error(body.message || 'Could not save the speed.');
           v.speed_kmh = Number(input.value); v.speed_type = 'MANUAL'; v.placeholder = false; v.message = null;      // shown at once, nothing is reloaded
-          softRender();
+          // Only the result cell of this ball is redrawn: the videos beside it keep playing where they are
+          const fresh = videoRow(v).querySelector('.resultcell');
+          if (fresh && info.isConnected) info.replaceWith(fresh);
+          else softRender();
           load(true);                                                                                          // and checked quietly in the background
         } catch (error) { note.textContent = error.message; save.disabled = false; }
       };
@@ -531,7 +534,20 @@
       head.setAttribute('aria-expanded', String(open));
       if (open && !shown) addPage();
     };
-    head.onclick = () => setOpen(body.hidden);
+    head.onclick = () => {
+      const opening = body.hidden;
+      setOpen(opening);
+      if (opening) {         // clicked open: the first ball's output video starts at once, any other video stops
+        document.querySelectorAll('#list video').forEach(x => { if (!body.contains(x)) x.pause(); });
+        const first = body.querySelector('tbody tr td.videocell:nth-child(3) video');
+        const outputs = [...body.querySelectorAll('tbody tr td.videocell:nth-child(3) video')];
+        outputs.forEach((x, i) => { x.onended = () => { const next = outputs[i + 1]; if (next) { next.muted = x.muted; next.scrollIntoView({ block: 'center', behavior: 'smooth' }); next.play().catch(() => {}); } }; });   // one ball ends, the next ball's output video follows
+        if (first) {
+          first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          first.play().catch(() => { first.muted = true; first.play().catch(() => {}); });   // a browser that blocks sound on autoplay: it plays muted
+        }
+      }
+    };
     box.append(head, body);
     setOpen(key in openState ? openState[key] : openByDefault);
     return box;
@@ -645,7 +661,7 @@
   function busyEditing() {
     const a = document.activeElement;
     if (a && a.tagName === 'INPUT' && $('list').contains(a)) return true;
-    return [...$('list').querySelectorAll('video')].some(v => !v.paused && !v.ended);
+    return [...$('list').querySelectorAll('video')].some(v => (!v.paused || v.currentTime > 0) && !v.ended);
   }
   /** Draws the list again without the page jumping: the height is held while it is rebuilt and the scroll position stays. */
   function softRender() {
@@ -671,7 +687,8 @@
         }
         throw new Error(PlainText.problem(body.message, 'We could not load the videos. Please try again.'));
       }
-      const json = JSON.stringify(body);
+      // The signed video links (exp, sig) are new on every request; they are not a change, so leave them out of the comparison.
+      const json = JSON.stringify(body).replace(/(\\u0026|&)(exp|sig)=[^"&\\]*/g, '');
       if (quiet && data && json === lastJson) return;                 // nothing new
       lastJson = json;
       if (quiet && data && busyEditing()) { waiting = body; return; }   // show it when the typing or the video is over
