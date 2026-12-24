@@ -223,6 +223,10 @@ def list_videos(request: Request, x_admin_password: Optional[str] = Header(None)
                     "sig": _sign(password, video["key"], kind, exp),
                 })
                 link = f"/api/app/admin/file?{query}"
+                try:                  # changes when the file is made again (a typed speed): the page then draws the new video by itself
+                    video[f"{kind}_ver"] = int(os.path.getmtime(path))
+                except OSError:
+                    pass
             video[f"{kind}_url"] = link
         return video
 

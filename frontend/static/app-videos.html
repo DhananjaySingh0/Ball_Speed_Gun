@@ -345,7 +345,7 @@
       const form = el('form', 'manual');
       const input = el('input');
       input.type = 'number'; input.step = '0.1'; input.min = '30'; input.max = '160';
-      input.placeholder = 'Speed km/h'; input.required = true; if (hasSpeed) input.value = v.speed_kmh.toFixed(1); input.setAttribute('aria-label', 'Speed in km/h');
+      input.placeholder = 'Speed km/h'; input.required = true; if (hasSpeed) input.value = v.speed_kmh.toFixed(1); input.setAttribute('aria-label', 'Speed in km/h'); input.dataset.orig = input.value;
       const save = el('button', '', hasSpeed ? 'Change speed' : 'Save speed');
       save.type = 'submit';
       const note = el('div', 'muted');
@@ -365,6 +365,7 @@
           if (fresh && info.isConnected) info.replaceWith(fresh);
           else softRender();
           load(true);                                                                                          // and checked quietly in the background
+          fastPoll();                                                                                          // the analyser makes the new video: look every 3 s (up to 2 min) so it appears by itself
         } catch (error) { note.textContent = error.message; save.disabled = false; }
       };
       info.append(form, note);
@@ -648,7 +649,8 @@
   function busyEditing() {
     const a = document.activeElement;
     if (a && a.tagName === 'INPUT' && $('list').contains(a)) return true;
-    return [...$('list').querySelectorAll('video')].some(v => (!v.paused || v.currentTime > 0) && !v.ended);
+    if ([...$('list').querySelectorAll('.manual input')].some(i => i.value !== (i.dataset.orig || ''))) return true;   // a speed is typed but not saved yet
+    return [...$('list').querySelectorAll('video')].some(v => !v.paused && !v.ended);   // only a video that is playing right now; a paused one must not hold back new videos
   }
   /** Draws the list again without the page jumping: the height is held while it is rebuilt and the scroll position stays. */
   function softRender() {
@@ -659,6 +661,12 @@
     requestAnimationFrame(() => { box.style.minHeight = ''; });
   }
 
+  let fastTimer = null;
+  function fastPoll() {
+    clearInterval(fastTimer);
+    let n = 0;
+    fastTimer = setInterval(() => { if (++n > 40) clearInterval(fastTimer); else if (!document.hidden) load(true); }, 3000);
+  }
   /** silent = true: the automatic check. No "Loading…", no error on the screen, nothing redrawn when nothing changed. */
   async function load(silent) {
     const quiet = silent === true;
