@@ -274,6 +274,32 @@ def _render_manual(job: Dict[str, Any], speed: float) -> None:
     job["artifact_paths"] = artifacts
 
 
+_render_locks: Dict[str, threading.Lock] = {}
+
+
+def _render_manual_later(key: str, speed: float) -> None:
+    """Background: makes the output video, JSON and Excel again with the typed speed. One at a time for the same video; the newest typed speed is the one that stays."""
+    with _lock:
+        gate = _render_locks.setdefault(key, threading.Lock())
+    with gate:
+        try:
+            job = _load_job(key)
+            if not job:
+                return
+            latest = (job.get("speed") or {}).get("release_kmh")
+            if latest is not None and round(float(latest), 1) != speed:
+                return                         # a newer speed was typed meanwhile: its own render makes the files
+            made = json.loads(json.dumps(job, default=str))
+            _render_manual(made, speed)
+            fresh = _load_job(key)             # the job may have changed while the video was made: only the new file names are taken over
+            if fresh:
+                fresh["output_path"] = made.get("output_path") or fresh.get("output_path")
+                fresh["artifact_paths"] = {**(fresh.get("artifact_paths") or {}), **(made.get("artifact_paths") or {})}
+                _save_job(fresh)
+        except Exception:
+            logger.exception("Could not make the video with the typed speed for %s", key)
+
+
 @router.post("/manual-speed")
 async def manual_speed(request: Request):
     """A speed typed on the App Videos page for a ball whose speed was not read: saved on the WPL website
@@ -297,14 +323,13 @@ async def manual_speed(request: Request):
             await asyncio.to_thread(wpl_site.save_speed, job.get("player_id", ""), int(job.get("ball") or 0), speed)
         except wpl_site.SiteError as exc:
             return _error(502, str(exc))
-    try:                       # the output video, JSON and Excel show the typed speed, not "not measured"
-        await asyncio.to_thread(_render_manual, job, speed)
-    except Exception:
-        logger.exception("Could not make the video with the typed speed for %s", key)
+    # The typed speed is saved now and the answer goes back at once; the output video, JSON and Excel are made again in the background
+    # (the page sees the new file by itself: the video carries a file version that changes when it is made again).
     job["speed"] = {**(job.get("speed") or {}), "release_kmh": speed, "release_mph": round(speed * 0.621371, 1)}
     job.update(speed_type="MANUAL", speed_method="manual", message=None,
                manual_speed_at=datetime.now(timezone.utc).isoformat())
     _save_job(job)
+    threading.Thread(target=_render_manual_later, args=(key, speed), daemon=True).start()
     return {"success": True, "key": key, "speed_kmh": speed, "speed_type": "MANUAL"}
 
 
