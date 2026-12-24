@@ -706,6 +706,11 @@
     load(true);
   }, 10000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
+  // only one video plays at a time: starting one pauses every other (play does not bubble, so listen in the capture phase)
+  document.addEventListener('play', e => {
+    if (!(e.target instanceof HTMLVideoElement)) return;
+    document.querySelectorAll('video').forEach(v => { if (v !== e.target && !v.paused) v.pause(); });
+  }, true);
 })();
 </script>
 </body>
