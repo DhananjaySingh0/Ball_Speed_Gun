@@ -410,41 +410,11 @@ def run_v5_pipeline(
     rendered: Optional[Dict[str, Any]] = None
 
     if generate_videos:
-        _progress(70.0, "Rendering the video with the speed")
-        normalized: Optional[str] = None
-        try:
-            if probe.get("needs_orientation_normalization"):
-                normalized = _normalize_video_orientation(
-                    video_path=video_path,
-                    output_dir=output_dir,
-                    rotation_deg=int(probe.get("rotation_deg") or 0),
-                    fps=float(probe["fps"]),
-                    upright_width=int(probe["width"]),
-                    upright_height=int(probe["height"]),
-                )
-            final_video = os.path.join(output_dir, f"{stem}.mp4")
-            frame = radar.get("frame_index")          # show the speed from the frame where the gun was read
-            if frame is None and radar.get("source") == "manual":
-                frame = 0                              # a typed speed has no gun frame: show it from the first frame, not only on the closing frame
-            generate_final_video(
-                input_video_path=normalized or video_path,
-                output_video_path=final_video,
-                qc_result={"status": status, "is_measured": speed is not None},
-                release_speed=speed,
-                fps=float(probe["fps"]),
-                release_frame_index=int(frame) if frame is not None else None,
-                show_delay_after_release_sec=0.0,
-                custom_timestamp_str=processed_at.astimezone().strftime("%Y-%m-%d  %H:%M:%S"),
-            )
-            if video_postprocessor is not None:
-                final_video = video_postprocessor(final_video)
-            rendered = _verify_rendered_video(final_video)
-        finally:
-            if normalized and os.path.isfile(normalized):
-                try:
-                    os.remove(normalized)
-                except OSError:
-                    pass
+        # No video is rendered (it took too long): the input video itself is saved under the output name.
+        _progress(70.0, "Saving the video")
+        final_video = os.path.join(output_dir, f"{stem}.mp4")
+        if os.path.abspath(final_video) != os.path.abspath(video_path):
+            shutil.copyfile(video_path, final_video)
 
     if excel_path:
         _progress(90.0, "Generating Excel summary report")
