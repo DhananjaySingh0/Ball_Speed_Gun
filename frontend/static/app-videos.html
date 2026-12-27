@@ -234,6 +234,14 @@
     .top-player .rank { top:12px; right:10px; padding:5px 10px; font-size:13px; }
     .top-player .score { font-size:11px; }
   }
+  /* Verification column: only on the website, which can save the ticks */
+  .rowgrid.hasloc.hascat.hasver { grid-template-columns:60px 90px minmax(120px,1fr) minmax(160px,1.3fr) 80px repeat(4, 96px) 130px 110px; }
+  @media (max-width:1180px) { .rowgrid.hasloc.hascat.hasver { grid-template-columns:40px 64px minmax(0,1fr) minmax(0,1.2fr) 52px repeat(4, 62px) 92px 84px; } }
+  @media (max-width:700px) { .rowgrid.hasloc.hascat.hasver { grid-template-columns:28px minmax(0,1fr) repeat(4, 34px) 48px 56px; } }
+  .actions { display:flex; gap:6px; justify-content:center; margin-top:8px; }
+  .actions button { flex:0 1 118px; margin:0; padding:6px 4px; font-size:13px; font-weight:800; min-height:36px; border-width:1px; }
+  button.verify { border-color:var(--green); color:var(--green); background:var(--card); }
+  button.verify[aria-pressed="true"] { background:var(--green); color:#fff; }
 </style>
 </head>
 <body>
@@ -340,6 +348,8 @@
     if (v.counted) badges.append(el('span', 'badge ok', '\u2714 Counted'));
     else if (v.old) badges.append(el('span', 'badge', 'Old take'));
     info.append(speed, badges);
+    const verify = CFG.verifyVideo && v.player_id && !v.old && typeof v.speed_kmh === 'number' ? verifyButton(v) : null;
+    let remove = null;      // Mark correct and Delete video share one row
     // Any finished ball: type its speed here (no speed read, or a wrong one to correct), it is saved on the website (ranking and report card follow)
     if (v.player_id && v.ball && !v.old && !['PENDING', 'QUEUED', 'PROCESSING', 'FAILED'].includes(v.status)) {
       const form = el('form', 'manual');
@@ -359,7 +369,8 @@
             body: JSON.stringify({ key: v.key, speed_kmh: Number(input.value) }) });
           const body = await response.json();
           if (!response.ok) throw new Error(body.message || 'Could not save the speed.');
-          v.speed_kmh = Number(input.value); v.speed_type = 'MANUAL'; v.placeholder = false; v.message = null;      // shown at once, nothing is reloaded
+          v.speed_kmh = Number(input.value); v.speed_type = 'MANUAL'; v.placeholder = false; v.message = null;v.verified = false; document.querySelectorAll('[data-vp="' + Number(v.player_id) + '"]').forEach(fillVer);      // a changed speed must be checked again
+                // shown at once, nothing is reloaded
           // Only the result cell of this ball is redrawn: the videos beside it keep playing where they are
           const fresh = videoRow(v).querySelector('.resultcell');
           if (fresh && info.isConnected) info.replaceWith(fresh);
@@ -387,13 +398,62 @@
           await load();
         } catch (error) { delNote.textContent = error.message; del.disabled = false; }
       };
-      info.append(del, delNote);
+      remove = { button: del, note: delNote };
+    }
+    const acts = [verify, remove].filter(Boolean);
+    if (acts.length) {
+      const actions = el('div', 'actions');
+      actions.append(...acts.map(a => a.button));
+      info.append(actions, ...acts.map(a => a.note));
     }
     if (v.placeholder && v.speed_type !== 'MANUAL') info.append(el('div', 'warn', 'We could not see the ball clearly, so this speed is only a guess and not a real measurement.'));
     if (v.message && !v.placeholder) info.append(el('div', 'muted', PlainText.speedNote(v.message)));
     if (v.uploaded_at) info.append(el('div', 'muted', new Date(v.uploaded_at).toLocaleString()));
     row.append(info);
     return row;
+  }
+
+  // Verification: a player is "Correct" when the videos of B1, B2 and B3 are all marked correct by a person, else "Pending".
+  function verCell(pid) {
+    const cell = el('span', 'nr');
+    cell.dataset.vp = String(pid);
+    fillVer(cell);
+    return cell;
+  }
+  function fillVer(cell) {
+    const p = data.players.find(x => String(x.player_id) === cell.dataset.vp);    // every video of the player, also when one date is chosen
+    const done = [1, 2, 3].filter(ball => {
+      const mine = p ? p.videos.filter(v => !v.old && v.ball === ball) : [];
+      const counted = mine.filter(v => v.counted);
+      const use = counted.length ? counted : mine;
+      return use.length > 0 && use.every(v => v.verified);
+    }).length;
+    cell.className = 'nr ' + (done === 3 ? 'ok' : 'wait');
+    cell.replaceChildren(el('span', 'num ' + (done === 3 ? 'ok' : 'wait'), done === 3 ? '\u2714 Correct' : 'Pending'));
+    if (done < 3) cell.append(el('small', '', done + ' of 3'));
+  }
+
+  function verifyButton(v) {
+    const button = el('button', 'verify');
+    button.type = 'button';
+    const note = el('div', 'muted');
+    const show = () => {
+      button.textContent = v.verified ? '\u2714 Correct (undo)' : '\u2714 Mark correct';
+      button.setAttribute('aria-pressed', String(!!v.verified));
+    };
+    button.onclick = async () => {
+      button.disabled = true; note.textContent = 'Saving\u2026';
+      try {
+        const response = await CFG.verifyVideo(v, !v.verified);
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.message || 'Could not save.');
+        v.verified = body.verified; note.textContent = ''; show();
+        document.querySelectorAll('[data-vp="' + Number(v.player_id) + '"]').forEach(fillVer);   // the videos keep playing
+      } catch (error) { note.textContent = error.message; }
+      button.disabled = false;
+    };
+    show();
+    return { button, note };
   }
 
   // How many of a player's videos came in, are still being worked on, failed, got a speed, or finished without one.
@@ -503,6 +563,7 @@
         ...(cols.category !== undefined ? [el('span', 'cat', cols.category || '\u2014')] : []),   // age category (U15 / U19 / U23)
         withBalls(videos, '', 'all'), withBalls(videos, 'ok', 'read'), withBalls(videos, 'wait', 'wait'),
         withBalls(videos, 'bad', 'failed'), withBalls(videos, 'bad', 'notread'));
+      if (CFG.verifyVideo) { head.classList.add('hasver'); head.append(verCell(cols.id)); }
     } else {
       const who = el('div', 'who');
       who.append(el('b', '', title), el('span', '', subtitle));
@@ -624,6 +685,7 @@
       playerBox.append(el('div', 'plabel', (cityChoice ? 'Players in ' + city : 'Players in all cities') + ' (' + cityPlayers.length + ')'));
       const colHead = el('div', 'colhead rowgrid hasloc hascat');
       ['Sl.no', 'Player ID', 'Player name', 'Location', 'Category', 'Videos', 'Speed read', 'Pending', 'Failed', 'Speed not read'].forEach(h => colHead.append(el('span', '', h)));
+      if (CFG.verifyVideo) { colHead.classList.add('hasver'); colHead.append(el('span', '', 'Verification')); }
       playerBox.append(colHead);
       cityPlayers.forEach((p, index) => playerBox.append(group('p' + p.player_id,
         String(index + 1),      // serial number in the city
