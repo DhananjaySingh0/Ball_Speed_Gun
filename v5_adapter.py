@@ -409,12 +409,7 @@ def run_v5_pipeline(
     final_video: Optional[str] = None
     rendered: Optional[Dict[str, Any]] = None
 
-    if generate_videos:
-        # No video is rendered (it took too long): the input video itself is saved under the output name.
-        _progress(70.0, "Saving the video")
-        final_video = os.path.join(output_dir, f"{stem}.mp4")
-        if os.path.abspath(final_video) != os.path.abspath(video_path):
-            shutil.copyfile(video_path, final_video)
+    # No output video: each video is kept only once, as the input.
 
     if excel_path:
         _progress(90.0, "Generating Excel summary report")
